@@ -1,7 +1,6 @@
 {
   "name": "@qkix/strapi-plugin-sidecar",
   "version": "0.0.0",
-  "private": true,
   "description": "Your site next to the editor in Strapi v5. See the draft on the real page while you write, refreshed on every save",
   "strapi": {
     "kind": "plugin",
