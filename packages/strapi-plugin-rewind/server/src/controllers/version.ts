@@ -1,5 +1,9 @@
 import type { Core } from '@strapi/strapi';
+import { errors } from '@strapi/utils';
 
+import type accessService from '../services/access';
+import type restoreService from '../services/restore';
+import type { RelationRef } from '../services/serializer';
 import { VERSION_UID } from '../services/snapshot';
 
 /**
@@ -24,6 +28,15 @@ const LIST_FIELDS = [
   'createdAt',
 ];
 
+const omitKeys = (source: Record<string, unknown> | null, keys: string[]) =>
+  Object.fromEntries(Object.entries(source ?? {}).filter(([key]) => !keys.includes(key)));
+
+const accessTo = (strapi: Core.Strapi): ReturnType<typeof accessService> =>
+  strapi.plugin('rewind').service('access');
+
+const restorer = (strapi: Core.Strapi): ReturnType<typeof restoreService> =>
+  strapi.plugin('rewind').service('restore');
+
 const version = ({ strapi }: { strapi: Core.Strapi }) => ({
   async find(ctx: any) {
     const { contentType, documentId, locale, page = 1, pageSize = 10 } = ctx.query;
@@ -32,10 +45,15 @@ const version = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.badRequest('contentType and documentId are required.');
     }
 
+    const { userAbility } = ctx.state;
+    const readable = await accessTo(strapi).readableLocales(contentType, documentId, userAbility);
+    const locales = locale ? readable.filter((code) => code === locale) : readable;
+
     const where: Record<string, unknown> = {
       contentType,
       relatedDocumentId: documentId,
-      ...(locale ? { locale } : {}),
+      // An empty $or would mean "anything", and here it has to mean "nothing".
+      ...(locales.length ? { $or: locales.map((code) => ({ locale: code })) } : { id: -1 }),
     };
 
     const limit = Math.min(Number(pageSize) || 10, 100);
@@ -53,19 +71,37 @@ const version = ({ strapi }: { strapi: Core.Strapi }) => ({
     ]);
 
     ctx.body = {
-      data: await withUserNames(strapi, rows),
+      data: await withUserNames(
+        strapi,
+        await accessTo(strapi).withoutPrivateTitles(rows, userAbility)
+      ),
       meta: { page: Number(page) || 1, pageSize: limit, total },
     };
   },
 
   async findOne(ctx: any) {
-    const row = await strapi.db
-      .query(VERSION_UID)
-      .findOne({ where: { id: Number(ctx.params.id) } });
+    const { userAbility } = ctx.state;
+    const { version: row, read } = await accessTo(strapi).readableVersion(
+      Number(ctx.params.id),
+      userAbility
+    );
+    const forbidden = read.forbiddenFields([
+      ...Object.keys(row.data ?? {}),
+      ...Object.keys(row.relations ?? {}),
+    ]);
+    const [titled] = await accessTo(strapi).withoutPrivateTitles([row], userAbility);
 
-    if (!row) return ctx.notFound('No such version.');
-
-    ctx.body = { data: (await withUserNames(strapi, [row]))[0] };
+    const visible = {
+      ...titled,
+      data: omitKeys(row.data, forbidden),
+      relations: Object.fromEntries(
+        Object.entries(omitKeys(row.relations, forbidden)).map(([name, refs]) => [
+          name,
+          accessTo(strapi).withoutPrivateLabels(refs as RelationRef[], userAbility),
+        ])
+      ),
+    };
+    ctx.body = { data: (await withUserNames(strapi, [visible]))[0] };
   },
 
   async diff(ctx: any) {
@@ -77,12 +113,20 @@ const version = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.badRequest('against must be a version id.');
     }
 
+    const { userAbility } = ctx.state;
+    const { read } = await accessTo(strapi).readableVersion(Number(ctx.params.id), userAbility);
+    if (against) await accessTo(strapi).readableVersion(Number(against), userAbility);
+
     try {
+      const result = await strapi
+        .plugin('rewind')
+        .service('diff')
+        .between(Number(ctx.params.id), against ? Number(against) : undefined);
       ctx.body = {
-        data: await strapi
-          .plugin('rewind')
-          .service('diff')
-          .between(Number(ctx.params.id), against ? Number(against) : undefined),
+        data: {
+          ...result,
+          changes: accessTo(strapi).visibleChanges(result.changes, read, userAbility),
+        },
       };
     } catch (error) {
       return ctx.badRequest(
@@ -91,12 +135,19 @@ const version = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  /** Asked for before a restore, so it is refused to whoever may not do one. */
   async preview(ctx: any) {
+    const { version: row } = await accessTo(strapi).readableVersion(
+      Number(ctx.params.id),
+      ctx.state.userAbility
+    );
     try {
-      ctx.body = {
-        data: await strapi.plugin('rewind').service('restore').preview(Number(ctx.params.id)),
-      };
+      const preview = await restorer(strapi).preview(row.id);
+      await accessTo(strapi).restorableFields(row, preview, ctx.state.userAbility);
+      ctx.body = { data: preview };
     } catch (error) {
+      // Thrown on, Strapi would answer "Forbidden" and drop the reason.
+      if (error instanceof errors.ForbiddenError) return ctx.forbidden(error.message);
       return ctx.badRequest(error instanceof Error ? error.message : 'Preview failed.');
     }
   },
@@ -113,6 +164,15 @@ const version = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.badRequest('pinned must be true or false.');
     }
 
+    const { userAbility } = ctx.state;
+    const { version: row } = await accessTo(strapi).readableVersion(
+      Number(ctx.params.id),
+      userAbility
+    );
+    if (!(await accessTo(strapi).check(row, 'update', userAbility)).allowed) {
+      throw new errors.ForbiddenError('You may not edit this document.');
+    }
+
     try {
       ctx.body = {
         data: await strapi.plugin('rewind').service('pin').set(Number(ctx.params.id), pinned),
@@ -123,14 +183,16 @@ const version = ({ strapi }: { strapi: Core.Strapi }) => ({
   },
 
   async restore(ctx: any) {
+    const { version: row } = await accessTo(strapi).readableVersion(
+      Number(ctx.params.id),
+      ctx.state.userAbility
+    );
     try {
-      ctx.body = {
-        data: await strapi
-          .plugin('rewind')
-          .service('restore')
-          .apply(Number(ctx.params.id), ctx.state?.user?.id ?? null),
-      };
+      const preview = await restorer(strapi).preview(row.id);
+      await accessTo(strapi).restorableFields(row, preview, ctx.state.userAbility);
+      ctx.body = { data: await restorer(strapi).apply(row.id, ctx.state.user?.id ?? null) };
     } catch (error) {
+      if (error instanceof errors.ForbiddenError) return ctx.forbidden(error.message);
       return ctx.badRequest(error instanceof Error ? error.message : 'Restore failed.');
     }
   },
