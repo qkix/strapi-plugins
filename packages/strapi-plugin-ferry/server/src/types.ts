@@ -64,6 +64,8 @@ export interface ExportOptions {
   /** Content Manager filters, passed through untouched. */
   filters?: Record<string, unknown>;
   sort?: string;
+  /** How many matching documents to pass over first. */
+  start?: number;
   limit?: number;
   relations: boolean;
   media: boolean;

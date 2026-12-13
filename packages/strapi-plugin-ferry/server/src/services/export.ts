@@ -14,6 +14,28 @@ export interface ExportResult {
   warnings: string[];
 }
 
+/**
+ * What a read is held to when it is made for somebody in particular.
+ *
+ * The export itself does not know who is asking. Whoever calls it for a person
+ * says here what that person may see, in the terms Strapi's own permission
+ * checker gives: more filters, and a function that strips a document.
+ */
+export interface Reader {
+  /** Added to the populate, for what `sanitize` needs to look at. */
+  populate?: Record<string, unknown>;
+  /** A document as Strapi returned it, without what the reader may not see. */
+  sanitize?: (raw: any) => Promise<any>;
+}
+
+export interface ReadResult {
+  options: ExportOptions;
+  plan: Plan;
+  /** The most documents this read was allowed to return. */
+  limit: number;
+  documents: ExportedDocument[];
+}
+
 export const DEFAULTS: Omit<ExportOptions, 'uid'> = {
   format: 'json',
   status: 'draft',
@@ -67,25 +89,9 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
   const schema = () => strapi.plugin('ferry').service('schema');
 
   const self = {
-    /** Everything of one content type that matches, as a file. */
-    async run(options: ExportOptions): Promise<ExportResult> {
-      const opts = { ...DEFAULTS, ...options };
-
-      if (!schema().allowed(opts.uid)) {
-        throw new Error(`[ferry] ${opts.uid} is not available for transfer.`);
-      }
-
-      const plan: Plan = schema().plan(opts.uid);
-      const warnings: string[] = [];
-
-      const maxExport = Number(strapi.plugin('ferry').config('maxExport')) || 10_000;
-
-      const populate = buildPopulate(strapi, plan, {
-        relations: opts.relations,
-        media: opts.media,
-      });
-
-      const query: Record<string, unknown> = { populate };
+    /** The query an export runs, without what only a read needs. */
+    where(opts: ExportOptions, plan: Plan): Record<string, unknown> {
+      const query: Record<string, unknown> = {};
 
       // `status` is meaningless on a content type without draft and publish,
       // and passing it anyway is the sort of thing that works until a Strapi
@@ -96,7 +102,40 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
       const filters: Record<string, unknown> = { ...(opts.filters ?? {}) };
       if (opts.documentIds?.length) filters.documentId = { $in: opts.documentIds };
       if (Object.keys(filters).length > 0) query.filters = filters;
+
+      return query;
+    },
+
+    /** How many documents match, whatever the limit. */
+    async count(options: ExportOptions): Promise<number> {
+      const opts = { ...DEFAULTS, ...options };
+      const plan: Plan = schema().plan(opts.uid);
+      const query = self.where(opts, plan);
+
+      if (plan.kind === 'singleType') return (await self.readSingle(opts.uid, query)).length;
+      return strapi.documents(opts.uid as any).count(query as any);
+    },
+
+    /** Everything of one content type that matches, as plain data. */
+    async read(options: ExportOptions, reader: Reader = {}): Promise<ReadResult> {
+      const opts = { ...DEFAULTS, ...options };
+
+      if (!schema().allowed(opts.uid)) {
+        throw new Error(`[ferry] ${opts.uid} is not available for transfer.`);
+      }
+
+      const plan: Plan = schema().plan(opts.uid);
+
+      const maxExport = Number(strapi.plugin('ferry').config('maxExport')) || 10_000;
+
+      const populate = {
+        ...buildPopulate(strapi, plan, { relations: opts.relations, media: opts.media }),
+        ...reader.populate,
+      };
+
+      const query: Record<string, unknown> = { ...self.where(opts, plan), populate };
       if (opts.sort) query.sort = opts.sort;
+      if (opts.start) query.start = opts.start;
 
       // The whole result is held in memory to be written as one file, so the
       // cap is a statement of what this can actually do rather than a policy.
@@ -105,10 +144,15 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
       const limit = Math.min(opts.limit ?? maxExport, maxExport);
       query.limit = limit;
 
-      const documents =
+      const found =
         plan.kind === 'singleType'
           ? await self.readSingle(opts.uid, query)
           : await strapi.documents(opts.uid as any).findMany(query as any);
+
+      const { sanitize } = reader;
+      const documents = sanitize
+        ? await Promise.all(found.map((raw: any) => sanitize(raw)))
+        : found;
 
       const serialised = documents.map((raw: any) =>
         serialiser.document(raw, plan, { relations: opts.relations, media: opts.media })
@@ -123,11 +167,12 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
         );
       }
 
-      if (serialised.length >= limit) {
-        warnings.push(
-          `Stopped at ${limit} documents, which is this environment's export limit. There may be more - narrow the export with filters, or raise \`maxExport\` in the plugin config.`
-        );
-      }
+      return { options: opts, plan, limit, documents: serialised };
+    },
+
+    /** What a file of this content type leaves behind, said before anybody finds out. */
+    notes(plan: Plan, opts: ExportOptions): string[] {
+      const warnings: string[] = [];
 
       if (plan.media.length > 0 && opts.media) {
         warnings.push(
@@ -147,17 +192,48 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
             `CSV carries flat fields only, so ${dropped.join(', ')} ${dropped.length === 1 ? 'is' : 'are'} not in this file. Export as JSON to keep them.`
           );
         }
+      }
 
-        const columns = csvColumns(plan, opts);
-        const relations = new Set(plan.relations.map((relation) => relation.name));
+      return warnings;
+    },
 
+    /** The documents as a spreadsheet. */
+    csv(
+      plan: Plan,
+      opts: ExportOptions,
+      documents: ExportedDocument[],
+      allowed: (name: string) => boolean = () => true
+    ): string {
+      const fixed = ['documentId', 'locale'];
+      const columns = csvColumns(plan, opts).filter(
+        (column) => fixed.includes(column) || allowed(column)
+      );
+      const relations = new Set(plan.relations.map((relation) => relation.name));
+
+      return encode(
+        documents.map((document) => flatten(document, columns, relations)),
+        columns
+      );
+    },
+
+    /** Everything of one content type that matches, as a file. */
+    async run(options: ExportOptions): Promise<ExportResult> {
+      const { options: opts, plan, limit, documents: serialised } = await self.read(options);
+      const warnings: string[] = [];
+
+      if (serialised.length >= limit) {
+        warnings.push(
+          `Stopped at ${limit} documents, which is this environment's export limit. There may be more - narrow the export with filters, or raise \`maxExport\` in the plugin config.`
+        );
+      }
+
+      warnings.push(...self.notes(plan, opts));
+
+      if (opts.format === 'csv') {
         return {
           filename: `${shortName(opts.uid)}.csv`,
           mime: 'text/csv; charset=utf-8',
-          body: encode(
-            serialised.map((document: ExportedDocument) => flatten(document, columns, relations)),
-            columns
-          ),
+          body: self.csv(plan, opts, serialised),
           count: serialised.length,
           warnings,
         };
