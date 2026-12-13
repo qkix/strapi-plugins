@@ -1,3 +1,19 @@
+## 0.5.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-rewind:** list, compare and restore versions over MCP ([#215](https://github.com/qkix/strapi-plugins/pull/215))
+
+### 🩹 Fixes
+
+- **strapi-plugin-rewind:** follow the document's permissions in the history ([#217](https://github.com/qkix/strapi-plugins/pull/217))
+- **strapi-plugin-rewind:** version translations saved with Phrasebook ([#214](https://github.com/qkix/strapi-plugins/pull/214))
+- **strapi-plugin-rewind:** version edits made through Strapi's MCP server ([#212](https://github.com/qkix/strapi-plugins/pull/212))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.4.4 (2026-11-21)
 
 ### 🩹 Fixes
