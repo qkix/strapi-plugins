@@ -292,6 +292,9 @@ const PanelContent = ({
   );
 };
 
+/** The role has no access to reviews, as opposed to something going wrong. */
+const isRefused = (error: any): boolean => (error?.response?.status ?? error?.status) === 403;
+
 /**
  * Whether this content type is under any workflow, or `undefined` until the
  * server answers.
@@ -299,6 +302,7 @@ const PanelContent = ({
  * Asked per content type rather than per document, so it holds for an entry
  * that has not been saved yet too. A failed request counts as "under review":
  * hiding the review controls because of a network error is the worse mistake.
+ * A refusal is an answer, though: without access to reviews there is no panel.
  */
 export const useIsUnderReview = (model?: string): boolean | undefined => {
   const { get } = useFetchClient();
@@ -311,7 +315,7 @@ export const useIsUnderReview = (model?: string): boolean | undefined => {
 
     get<AssignmentsPage>(routes.assignments(model))
       .then(({ data }) => !cancelled && setUnderReview(Boolean(data.workflow)))
-      .catch(() => !cancelled && setUnderReview(true));
+      .catch((error) => !cancelled && setUnderReview(!isRefused(error)));
 
     return () => {
       cancelled = true;

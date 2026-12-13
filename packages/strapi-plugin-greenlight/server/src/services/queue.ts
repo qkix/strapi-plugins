@@ -28,14 +28,18 @@ export interface QueueItem {
  */
 const queue = ({ strapi }: { strapi: Core.Strapi }) => {
   const self = {
-    async list(filters: {
-      assigneeId?: number | null;
-      stageId?: number;
-      uid?: string;
-      locale?: string;
-      page?: number;
-      pageSize?: number;
-    }): Promise<{ results: QueueItem[]; pagination: Record<string, number> }> {
+    /** Pass the ability of whoever asks, and they get only what they may read. */
+    async list(
+      filters: {
+        assigneeId?: number | null;
+        stageId?: number;
+        uid?: string;
+        locale?: string;
+        page?: number;
+        pageSize?: number;
+      },
+      userAbility?: any
+    ): Promise<{ results: QueueItem[]; pagination: Record<string, number> }> {
       const page = Math.max(1, filters.page ?? 1);
       const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
 
@@ -47,18 +51,23 @@ const queue = ({ strapi }: { strapi: Core.Strapi }) => {
       if (filters.uid !== undefined) where.contentTypeUid = filters.uid;
       if (filters.locale !== undefined) where.locale = filters.locale;
 
-      const [rows, total] = await Promise.all([
-        strapi.db.query(ASSIGNMENT_UID).findMany({
-          where,
-          offset: (page - 1) * pageSize,
-          limit: pageSize,
-          orderBy: { updatedAt: 'desc' },
-        }) as Promise<Assignment[]>,
-        strapi.db.query(ASSIGNMENT_UID).count({ where }) as Promise<number>,
-      ]);
+      // Who may read what is decided before the page is cut, or a page would come
+      // out short and the total would count documents nobody may know about.
+      const all = (await strapi.db.query(ASSIGNMENT_UID).findMany({
+        where,
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      })) as Assignment[];
+      const visible = userAbility
+        ? ((await strapi
+            .plugin(PLUGIN_ID)
+            .service('access')
+            .readableRows(all, userAbility)) as Assignment[])
+        : all;
+      const total = visible.length;
+      const rows = visible.slice((page - 1) * pageSize, page * pageSize);
 
       const stages = await self.stageIndex();
-      const results = await Promise.all(rows.map((row) => self.decorate(row, stages)));
+      const results = await Promise.all(rows.map((row) => self.decorate(row, stages, userAbility)));
 
       return {
         results,
@@ -80,12 +89,24 @@ const queue = ({ strapi }: { strapi: Core.Strapi }) => {
       return index;
     },
 
-    async decorate(row: Assignment, stages: Map<number, Stage>): Promise<QueueItem> {
+    async decorate(
+      row: Assignment,
+      stages: Map<number, Stage>,
+      userAbility?: any
+    ): Promise<QueueItem> {
       const gate = strapi.plugin(PLUGIN_ID).service('gate');
       const stage = stages.get(row.stageId) ?? null;
 
+      const mayReadTitle =
+        !userAbility ||
+        (await strapi
+          .plugin(PLUGIN_ID)
+          .service('access')
+          .mayReadTitle(row.contentTypeUid, userAbility));
       const title =
-        (await gate.titleOf(row.contentTypeUid, row.relatedDocumentId)) ?? row.relatedDocumentId;
+        (mayReadTitle
+          ? await gate.titleOf(row.contentTypeUid, row.relatedDocumentId, row.locale)
+          : null) ?? row.relatedDocumentId;
 
       const last = (await strapi.db.query(TRANSITION_UID).findMany({
         where: {

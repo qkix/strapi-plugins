@@ -41,21 +41,32 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
       return;
     }
 
-    const current = (await service(strapi, 'assignment').get(
+    /**
+     * An entry opened in a locale it does not have yet is not there to be read.
+     * It has no stage either, and the form is open in front of somebody who may
+     * read the type, so it gets the workflow and nothing to do with it.
+     */
+    const { exists, readable } = await service(strapi, 'access').open(
       uid,
       documentId,
-      locale
-    )) as Assignment | null;
+      locale,
+      ctx.state.userAbility
+    );
+    if (exists ? !readable : !service(strapi, 'access').mayReadType(uid, ctx.state.userAbility)) {
+      return ctx.notFound(`There is no document ${documentId} you can read.`);
+    }
+
+    const current = exists
+      ? ((await service(strapi, 'assignment').get(uid, documentId, locale)) as Assignment | null)
+      : null;
 
     const currentStage = current
       ? (wf.stages.find((stage) => stage.id === current.stageId) ?? null)
       : null;
 
-    const targets = service(strapi, 'permission').availableTargets(
-      wf,
-      currentStage,
-      user
-    ) as Stage[];
+    const targets = exists
+      ? (service(strapi, 'permission').availableTargets(wf, currentStage, user) as Stage[])
+      : [];
 
     ctx.body = {
       workflow: {
@@ -91,9 +102,10 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
    * used to ask separately and per row - the column would have been one request
    * per page and the buttons one per row, for the same documents.
    *
-   * There is an entry for **every** id asked about, including documents with no
-   * assignment at all, because "no row in the table" is not the same answer as
-   * "not under review" and the caller cannot tell them apart from silence.
+   * There is an entry for **every** document that may be read, including those
+   * with no assignment at all, because "no row in the table" is not the same
+   * answer as "not under review" and the caller cannot tell them apart from
+   * silence. A document that may not be read is left out.
    */
   async findMany(ctx: any) {
     const { uid } = ctx.params;
@@ -112,7 +124,13 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
       return;
     }
 
-    const rows = (await service(strapi, 'assignment').getMany(uid, documentIds)) as Assignment[];
+    const readable = (await service(strapi, 'access').readableIds(
+      uid,
+      documentIds,
+      locale,
+      ctx.state.userAbility
+    )) as Set<string>;
+    const rows = (await service(strapi, 'assignment').getMany(uid, [...readable])) as Assignment[];
     const byDocument = new Map<string, Assignment>();
     for (const row of rows) {
       if (row.locale === locale) byDocument.set(row.relatedDocumentId, row);
@@ -121,7 +139,7 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
     const gate = service(strapi, 'gate');
     const documents: Record<string, unknown> = {};
 
-    for (const documentId of documentIds) {
+    for (const documentId of documentIds.filter((id) => readable.has(id))) {
       const current = byDocument.get(documentId) ?? null;
       const stage = gate.effectiveStage(wf, current) as Stage | null;
 
@@ -155,6 +173,13 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.badRequest('toStageId and version are required, and must be numbers');
     }
 
+    await service(strapi, 'access').assertReadable(
+      uid,
+      documentId,
+      locale ?? null,
+      ctx.state.userAbility
+    );
+
     const updated = await service(strapi, 'assignment').transition({
       uid,
       documentId,
@@ -179,6 +204,20 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.badRequest('assigneeId must be a number, or null to unassign');
     }
 
+    await service(strapi, 'access').assertReadable(
+      uid,
+      documentId,
+      locale ?? null,
+      ctx.state.userAbility
+    );
+
+    if (assigneeId !== null) {
+      const reviewer = await strapi.db
+        .query('admin::user')
+        .findOne({ where: { id: assigneeId, isActive: true }, select: ['id'] });
+      if (!reviewer) return ctx.badRequest(`There is no active admin user ${assigneeId}`);
+    }
+
     const updated = await service(strapi, 'assignment').assign({
       uid,
       documentId,
@@ -194,6 +233,14 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
     const { uid, documentId } = ctx.params;
     const locale = ctx.query?.locale ?? null;
 
+    const { readable } = await service(strapi, 'access').open(
+      uid,
+      documentId,
+      locale,
+      ctx.state.userAbility
+    );
+    if (!readable) return ctx.notFound(`There is no document ${documentId} you can read.`);
+
     ctx.body = {
       history: await service(strapi, 'assignment').history(uid, documentId, locale),
     };
@@ -205,17 +252,20 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
     const toNumber = (value: unknown): number | undefined =>
       value === undefined || value === '' ? undefined : Number(value);
 
-    ctx.body = await service(strapi, 'queue').list({
-      // "mine" is the default the page opens with - a reviewer wants their own
-      // queue first, not everyone's.
-      assigneeId:
-        assigneeId === 'all' ? undefined : (toNumber(assigneeId) ?? ctx.state.user?.id ?? null),
-      stageId: toNumber(stageId),
-      uid: uid || undefined,
-      locale: locale === undefined ? undefined : normalizeLocale(locale),
-      page: toNumber(page),
-      pageSize: toNumber(pageSize),
-    });
+    ctx.body = await service(strapi, 'queue').list(
+      {
+        // "mine" is the default the page opens with - a reviewer wants their own
+        // queue first, not everyone's.
+        assigneeId:
+          assigneeId === 'all' ? undefined : (toNumber(assigneeId) ?? ctx.state.user?.id ?? null),
+        stageId: toNumber(stageId),
+        uid: uid || undefined,
+        locale: locale === undefined ? undefined : normalizeLocale(locale),
+        page: toNumber(page),
+        pageSize: toNumber(pageSize),
+      },
+      ctx.state.userAbility
+    );
   },
 });
 

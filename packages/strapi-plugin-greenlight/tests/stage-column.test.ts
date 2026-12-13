@@ -16,12 +16,24 @@ beforeAll(async () => {
 
 afterAll(() => app?.destroy());
 
+beforeAll(async () => {
+  const superAdmin = await strapi.service('admin::role').getSuperAdmin();
+  const { id } = await strapi
+    .service('admin::user')
+    .create({ email: 'all@example.com', firstname: 'A', isActive: true, roles: [superAdmin.id] });
+  const user = await strapi.db.query('admin::user').findOne({ where: { id }, populate: ['roles'] });
+  userAbility = await strapi.service('admin::permission').engine.generateUserAbility(user);
+});
+
 beforeEach(async () => {
   await strapi.db.query('plugin::greenlight.assignment').deleteMany({});
   await strapi.db.query('plugin::greenlight.transition').deleteMany({});
   await strapi.db.query('plugin::greenlight.stage').deleteMany({});
   await strapi.db.query('plugin::greenlight.workflow').deleteMany({});
 });
+
+/** A super admin's: what others get to see is in access.test.ts. */
+let userAbility: any;
 
 const draft = async (title: string, uid = UID, locale = 'en') => {
   const created = await strapi
@@ -38,7 +50,7 @@ const call = async (uid: string, query: Record<string, unknown>) => {
   const ctx: any = {
     params: { uid },
     query,
-    state: { user: asUser() },
+    state: { user: asUser(), userAbility },
     badRequest: (message: string) => {
       ctx.rejected = message;
       return undefined;
