@@ -7,7 +7,7 @@ export default defineConfig({
     environment: 'node',
     // Covers tests/integration, which boots a real Strapi - see
     // tooling/strapi-test-harness.
-    include: ['server/src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['admin/src/**/*.test.ts', 'server/src/**/*.test.ts', 'tests/**/*.test.ts'],
     ...strapiTestOptions,
   },
 });

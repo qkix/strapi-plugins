@@ -5,7 +5,7 @@ const CORE_STORE_KEY = { type: 'core' as const, key: 'persisted_tables' };
 type PersistedTable = string | { name: string; dependsOn?: { table: string }[] };
 
 /**
- * Keeps the versions table alive when the plugin is not loaded.
+ * Keeps one of our tables alive when the plugin is not loaded.
  *
  * Strapi's schema sync drops any table it previously tracked that is no longer
  * in the user schema. Disable this plugin for a single boot - to debug, to test
@@ -17,10 +17,7 @@ type PersistedTable = string | { name: string; dependsOn?: { table: string }[] }
  * exist for the Community Edition users this plugin is for. Writing the key
  * directly is a dozen lines and needs no EE code.
  */
-export const persistVersionsTable = async (
-  strapi: Core.Strapi,
-  tableName: string
-): Promise<void> => {
+export const persistTable = async (strapi: Core.Strapi, tableName: string): Promise<void> => {
   const persisted = ((await strapi.store.get(CORE_STORE_KEY)) ?? []) as PersistedTable[];
 
   const names = persisted.map((table) => (typeof table === 'string' ? table : table.name));

@@ -47,6 +47,24 @@ export default {
       keepAnchors: true,
     },
 
+    /**
+     * The activity log: who did what across the whole project, on a page under
+     * Settings.
+     *
+     * Off by default. It writes a row for every change to every content type,
+     * and keeps the names of the people who made them - both are for the
+     * project to decide, not for an upgrade.
+     *
+     * - `retentionDays`: how long a row is kept, or `false` for ever.
+     * - `ignore`: content types to leave out, by uid. For a type the site itself
+     *   writes to all day, such as a form submission.
+     */
+    activityLog: {
+      enabled: false,
+      retentionDays: 90 as number | false,
+      ignore: [] as string[],
+    },
+
     /** When the thinning runs. Standard cron, in the server's timezone. */
     cron: '0 3 * * *',
   },
@@ -59,9 +77,25 @@ export default {
         dailyUntilDays?: number;
         maxAgeDays?: number;
       };
+      activityLog?: { retentionDays?: unknown; ignore?: unknown };
     } = {}
   ) {
-    const { contentTypes, retention } = config;
+    const { contentTypes, retention, activityLog } = config;
+
+    if (activityLog) {
+      const { retentionDays = 90, ignore = [] } = activityLog;
+      // Zero could mean "keep nothing" or "keep everything", so it means neither.
+      if (retentionDays !== false && !(typeof retentionDays === 'number' && retentionDays > 0)) {
+        throw new Error(
+          '[rewind] config.activityLog.retentionDays must be a number of days, or false to keep everything'
+        );
+      }
+      if (!Array.isArray(ignore) || ignore.some((uid) => typeof uid !== 'string')) {
+        throw new Error(
+          '[rewind] config.activityLog.ignore must be an array of content type uids, e.g. ["api::message.message"]'
+        );
+      }
+    }
 
     if (retention) {
       const { keepAllDays = 7, dailyUntilDays = 30, maxAgeDays = 365 } = retention;

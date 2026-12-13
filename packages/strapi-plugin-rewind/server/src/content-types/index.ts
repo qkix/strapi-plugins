@@ -1,3 +1,4 @@
+import event from './event/schema.json';
 import version from './version/schema.json';
 
 /**
@@ -19,4 +20,6 @@ import version from './version/schema.json';
  */
 export default {
   version: { schema: version },
+  /** The activity log. Its own table, because versions are thinned out and a log must not be. */
+  event: { schema: event },
 };

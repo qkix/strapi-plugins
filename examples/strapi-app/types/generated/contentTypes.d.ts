@@ -989,6 +989,56 @@ export interface PluginReviewWorkflowsWorkflowStage
   };
 }
 
+export interface PluginRewindEvent extends Struct.CollectionTypeSchema {
+  collectionName: 'rewind_events';
+  info: {
+    description: 'One line of the activity log: who did what, to what, and when.';
+    displayName: 'Rewind Event';
+    pluralName: 'events';
+    singularName: 'event';
+  };
+  options: {
+    comment: 'Managed by strapi-plugin-rewind. Do not edit manually.';
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+    i18n: {
+      localized: false;
+    };
+  };
+  attributes: {
+    action: Schema.Attribute.String & Schema.Attribute.Required;
+    actorId: Schema.Attribute.Integer;
+    actorName: Schema.Attribute.String;
+    actorType: Schema.Attribute.String & Schema.Attribute.Required;
+    contentType: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    details: Schema.Attribute.JSON;
+    label: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::rewind.event'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    relatedDocumentId: Schema.Attribute.String;
+    source: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    versionId: Schema.Attribute.Integer;
+  };
+}
+
 export interface PluginRewindVersion extends Struct.CollectionTypeSchema {
   collectionName: 'rewind_versions';
   info: {
@@ -1337,6 +1387,7 @@ declare module '@strapi/strapi' {
       'plugin::i18n.locale': PluginI18NLocale;
       'plugin::review-workflows.workflow': PluginReviewWorkflowsWorkflow;
       'plugin::review-workflows.workflow-stage': PluginReviewWorkflowsWorkflowStage;
+      'plugin::rewind.event': PluginRewindEvent;
       'plugin::rewind.version': PluginRewindVersion;
       'plugin::upload.file': PluginUploadFile;
       'plugin::upload.folder': PluginUploadFolder;
