@@ -1,7 +1,9 @@
 import type { Core } from '@strapi/strapi';
 
+import { registerMcpTools } from './mcp';
+
 const bootstrap = ({ strapi }: { strapi: Core.Strapi }) => {
-  // bootstrap phase
+  registerMcpTools(strapi);
 };
 
 export default bootstrap;
