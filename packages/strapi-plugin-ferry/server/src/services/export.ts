@@ -26,6 +26,8 @@ export interface Reader {
   populate?: Record<string, unknown>;
   /** A document as Strapi returned it, without what the reader may not see. */
   sanitize?: (raw: any) => Promise<any>;
+  /** Whether a field is the reader's to see, for the columns of a spreadsheet. */
+  readable?: (name: string) => boolean;
 }
 
 export interface ReadResult {
@@ -99,9 +101,13 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
       if (plan.draftAndPublish) query.status = opts.status;
       if (opts.locale) query.locale = opts.locale;
 
-      const filters: Record<string, unknown> = { ...(opts.filters ?? {}) };
-      if (opts.documentIds?.length) filters.documentId = { $in: opts.documentIds };
-      if (Object.keys(filters).length > 0) query.filters = filters;
+      // Side by side rather than merged: what a role is held to arrives as a
+      // filter too, and nothing a caller asks for may take its place.
+      const filters = [
+        ...(Object.keys(opts.filters ?? {}).length > 0 ? [opts.filters] : []),
+        ...(opts.documentIds?.length ? [{ documentId: { $in: opts.documentIds } }] : []),
+      ];
+      if (filters.length > 0) query.filters = { $and: filters };
 
       return query;
     },
@@ -217,8 +223,13 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
     },
 
     /** Everything of one content type that matches, as a file. */
-    async run(options: ExportOptions): Promise<ExportResult> {
-      const { options: opts, plan, limit, documents: serialised } = await self.read(options);
+    async run(options: ExportOptions, reader: Reader = {}): Promise<ExportResult> {
+      const {
+        options: opts,
+        plan,
+        limit,
+        documents: serialised,
+      } = await self.read(options, reader);
       const warnings: string[] = [];
 
       if (serialised.length >= limit) {
@@ -233,7 +244,7 @@ const exportService = ({ strapi }: { strapi: Core.Strapi }) => {
         return {
           filename: `${shortName(opts.uid)}.csv`,
           mime: 'text/csv; charset=utf-8',
-          body: self.csv(plan, opts, serialised),
+          body: self.csv(plan, opts, serialised, reader.readable),
           count: serialised.length,
           warnings,
         };
