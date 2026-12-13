@@ -1,6 +1,7 @@
 {
   "name": "@qkix/strapi-plugin-phrasebook",
   "version": "0.0.0",
+  "private": true,
   "description": "Translate Strapi v5 content with your own provider - DeepL, Claude or any OpenAI-compatible API, local models included. Formatting, media and relations survive, and nothing is saved before you have seen it",
   "strapi": {
     "kind": "plugin",
