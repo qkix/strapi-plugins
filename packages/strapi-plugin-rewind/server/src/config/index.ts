@@ -15,11 +15,12 @@ export default {
     contentTypes: [] as string[],
 
     /**
-     * Whether to version writes that do not come from the Content Manager.
+     * Whether to version writes that do not come from an editor.
      *
-     * Strapi's own history ignores them, so `false` keeps the out-of-the-box
-     * behaviour familiar. With `true`, REST/GraphQL and programmatic writes are
-     * versioned too, with `createdById` left null.
+     * The Content Manager and Strapi's MCP server are always versioned: both act
+     * for an admin user. Everything else is ignored by default. With `true`,
+     * REST/GraphQL and programmatic writes are versioned too, with `userId` left
+     * null.
      *
      * Either way this only ever sees the Document Service. Writes made through
      * `strapi.db.query()` or the legacy entity service do not pass through the
