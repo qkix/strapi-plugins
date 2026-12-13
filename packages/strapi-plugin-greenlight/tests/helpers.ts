@@ -27,6 +27,7 @@ export const bootWithGreenlight = (
         pluginOptions: { i18n: { localized: true } },
         attributes: {
           title: { type: 'string', pluginOptions: { i18n: { localized: true } } },
+          notes: { type: 'string' },
         },
       },
       note: {

@@ -21,12 +21,6 @@ import { PLUGIN_ID } from './uids';
 const HISTORY_LINES = 5;
 const MAX_COMMENT = 1000;
 
-/** What a role's conditions look at: "is the creator" needs the creator. */
-const CREATOR = {
-  createdBy: { fields: ['id'], populate: { roles: { fields: ['id'] } } },
-  updatedBy: { fields: ['id'] },
-};
-
 const respond = <T extends Record<string, unknown>>(structuredContent: T) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(structuredContent) }],
   structuredContent,
@@ -88,34 +82,20 @@ export const registerMcpTools = (strapi: Core.Strapi) => {
   const open = async (args: any, userAbility: any) => {
     const uid: string = args.contentType;
     const documentId: string = args.documentId;
-    const gate = service('gate');
+    const { exists, readable, editable, locale } = await service('access').open(
+      uid,
+      documentId,
+      args.locale ?? null,
+      userAbility
+    );
 
-    const exists = Boolean(strapi.contentTypes[uid as never]);
-    const locale: string | null =
-      exists && gate.isLocalized(uid) ? (args.locale ?? (await gate.defaultLocale())) : null;
-
-    const checker = exists
-      ? strapi
-          .plugin('content-manager')
-          .service('permission-checker')
-          .create({ userAbility, model: uid })
-      : null;
-    const document = checker
-      ? await strapi.documents(uid as never).findOne({
-          documentId,
-          ...(locale ? { locale } : {}),
-          status: 'draft',
-          populate: CREATOR,
-        } as never)
-      : null;
-
-    if (!checker || !document || checker.cannot.read(document)) {
+    if (!exists || !readable) {
       throw new errors.NotFoundError(
         `There is no document ${documentId} of ${uid} you can read${locale ? ` in ${locale}` : ''}.`
       );
     }
 
-    return { uid, documentId, locale, mayEdit: !checker.cannot.update(document) };
+    return { uid, documentId, locale: locale as string | null, mayEdit: editable as boolean };
   };
 
   /** The token's owner, with the roles the stages are guarded by. */

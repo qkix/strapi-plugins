@@ -158,6 +158,11 @@ These are the coarse switch. The rules about which _stage_ a role may move a doc
 live on the stages themselves and are checked on the server, on the route - the panel
 hiding an option you cannot use is a convenience, not the enforcement.
 
+They do not say which _documents_. That comes from the role's permissions in the Content
+Manager: the stage, the history and the queue show only documents the role may read there,
+in the locales and under the conditions it has, and only those can be moved or assigned. A
+reviewer therefore needs _Read_ on the content types they review.
+
 **`superAdmin` bypasses the per-stage role checks, and does _not_ bypass the publish
 gate.** Deliberately: if it bypassed the gate the feature would be switched off for the
 account most people develop and operate with.

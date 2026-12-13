@@ -219,13 +219,13 @@ const gate = ({ strapi }: { strapi: Core.Strapi }) => {
       return `Cannot publish "${title}": it has not been approved. Currently at ${named}${who}.`;
     },
 
-    async titleOf(uid: string, documentId: string): Promise<string | null> {
+    async titleOf(uid: string, documentId: string, locale?: string | null): Promise<string | null> {
       try {
         const mainField = await self.mainFieldOf(uid);
         if (!mainField) return null;
 
         const row = (await strapi.db.query(uid).findOne({
-          where: { documentId },
+          where: { documentId, ...(locale ? { locale } : {}) },
           select: [mainField],
         })) as Record<string, unknown> | null;
 
