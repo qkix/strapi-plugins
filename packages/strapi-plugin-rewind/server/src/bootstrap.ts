@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/strapi';
 
+import { registerMcpTools } from './mcp';
 import { VERSION_UID } from './services/snapshot';
 import { bufferFor, coalesce, isRestoreInProgress } from './utils/captureContext';
 import type { Origin } from './utils/captureContext';
@@ -39,6 +40,7 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   );
 
   scheduleThinning(strapi, config);
+  registerMcpTools(strapi, config.contentTypes);
 
   const service = () => strapi.plugin('rewind').service('snapshot');
 

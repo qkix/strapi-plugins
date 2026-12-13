@@ -206,6 +206,43 @@ the document, and it is the whole of it: a version is pinned or it is not.
 Nothing else about the version changes, and unpinning hands it straight back to
 the next prune.
 
+## For AI clients
+
+Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),
+which lets a client such as Claude work on your content as one of your admin
+users. It needs Strapi 5.47 or newer. When it is on, Rewind adds three tools to it:
+
+| Tool                      | What it does                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| `rewind_list_versions`    | The versions of a document: when, by whom, and what made them. No content.         |
+| `rewind_compare_versions` | What changed between two versions, field by field.                                 |
+| `rewind_restore_version`  | Puts a version back as the draft. With `dryRun`, only says what that would change. |
+
+```ts
+// config/server.ts
+export default ({ env }) => ({
+  // ...
+  mcp: { enabled: true },
+});
+```
+
+The client signs in with an **admin token**. There is nothing to configure in
+Rewind: the tools appear for a token that may
+read (or, for restoring, update) at least one versioned content type.
+
+A client can do no more here than in the Content Manager:
+
+- Locales and entries the token may not read are left out, and so are fields.
+  `hiddenChanges` says how many changes were held back.
+- A restore is refused as a whole if the version holds a field the token may not
+  edit.
+- Restoring never publishes, and saves the current state first, so it can be
+  undone from the panel. A content type without drafts has nothing to hold it
+  back: there it goes live at once, and the dry run says so.
+
+Edits an AI client makes through Strapi's own tools are versioned like any other
+edit, without `trackApiWrites`.
+
 ## Configuration
 
 | Option                     | Default       | Meaning                                                                                                                                                                                                         |
