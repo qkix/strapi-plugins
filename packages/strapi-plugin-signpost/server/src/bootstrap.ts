@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 
 import { addressOf, placeholdersIn } from './address';
+import { registerMcpTools } from './mcp';
 import type { Move } from './services/redirects';
 import type { Address } from './types';
 import { PLUGIN_ID } from './uids';
@@ -13,6 +14,7 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
 
   const addresses = strapi.config.get('plugin::signpost.addresses') as Record<string, Address>;
   warnAboutMistakes(strapi, addresses);
+  registerMcpTools(strapi);
 
   const addressesOf = async (uid: string, documentId: string): Promise<Map<string, string>> => {
     const hasDrafts = (strapi.contentTypes as any)[uid].options?.draftAndPublish;
