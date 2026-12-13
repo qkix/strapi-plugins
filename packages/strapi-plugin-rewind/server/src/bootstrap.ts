@@ -126,10 +126,12 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
  *
  * That is the Content Manager, and Strapi's MCP server: an AI client there acts
  * for the admin user who owns the token, through the same tools an editor has.
- * Its edits are the ones most likely to need undoing.
+ * Its edits are the ones most likely to need undoing. Phrasebook belongs here
+ * for the same reason: an editor pressed a button, and the translation may have
+ * replaced one that somebody wrote by hand.
  */
 const isEditorialRequest = (url: string): boolean =>
-  url.startsWith('/content-manager') || /^\/mcp(?:[/?]|$)/.test(url);
+  /^\/(?:content-manager|mcp|phrasebook)(?:[/?]|$)/.test(url);
 
 /**
  * Null for a programmatic write, which has no user behind it. Inventing one

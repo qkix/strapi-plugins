@@ -208,16 +208,16 @@ the next prune.
 
 ## Configuration
 
-| Option                     | Default       | Meaning                                                                                                                                                                                        |
-| -------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contentTypes`             | `[]`          | Which content types to version. Empty means none.                                                                                                                                              |
-| `trackApiWrites`           | `false`       | Also version writes from REST, GraphQL and your own code. `userId` is null for those. Edits made in the Content Manager, or by an AI client through Strapi's MCP server, are always versioned. |
-| `retention.enabled`        | `true`        | Thin old versions on a schedule. `false` keeps everything forever and leaves the table to you.                                                                                                 |
-| `retention.keepAllDays`    | `7`           | Keep every version this many days back.                                                                                                                                                        |
-| `retention.dailyUntilDays` | `30`          | Then keep one a day, up to this age.                                                                                                                                                           |
-| `retention.maxAgeDays`     | `365`         | Then keep one a week, and drop anything older.                                                                                                                                                 |
-| `retention.keepAnchors`    | `true`        | Never thin publish, unpublish, discard or restore versions, whatever their age.                                                                                                                |
-| `cron`                     | `'0 3 * * *'` | When the thinning runs, in the server's timezone.                                                                                                                                              |
+| Option                     | Default       | Meaning                                                                                                                                                                                                         |
+| -------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contentTypes`             | `[]`          | Which content types to version. Empty means none.                                                                                                                                                               |
+| `trackApiWrites`           | `false`       | Also version writes from REST, GraphQL and your own code. `userId` is null for those. Edits made in the Content Manager, by an AI client through Strapi's MCP server, or with Phrasebook, are always versioned. |
+| `retention.enabled`        | `true`        | Thin old versions on a schedule. `false` keeps everything forever and leaves the table to you.                                                                                                                  |
+| `retention.keepAllDays`    | `7`           | Keep every version this many days back.                                                                                                                                                                         |
+| `retention.dailyUntilDays` | `30`          | Then keep one a day, up to this age.                                                                                                                                                                            |
+| `retention.maxAgeDays`     | `365`         | Then keep one a week, and drop anything older.                                                                                                                                                                  |
+| `retention.keepAnchors`    | `true`        | Never thin publish, unpublish, discard or restore versions, whatever their age.                                                                                                                                 |
+| `cron`                     | `'0 3 * * *'` | When the thinning runs, in the server's timezone.                                                                                                                                                               |
 
 The three windows must widen in order - `keepAllDays <= dailyUntilDays <=
 maxAgeDays` - and the plugin refuses to boot rather than delete on a guess if

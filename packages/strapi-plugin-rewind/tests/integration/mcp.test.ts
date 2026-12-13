@@ -164,6 +164,24 @@ describe('writes through the MCP server', () => {
     ]);
   });
 
+  it('records a translation saved with Phrasebook', async () => {
+    // Phrasebook is not a dependency, so its request is played back by url.
+    const asRequest = (requestUrl: string) =>
+      app.strapi.requestContext.run(
+        { request: { url: requestUrl }, state: { user: { id: userId } } },
+        () => app.strapi.documents(UID).create({ data: { title: requestUrl } })
+      );
+    await asRequest('/phrasebook/apply');
+    await asRequest('/phrasebooks');
+    await asRequest('/api/articles');
+    await settle();
+
+    const rows = await versions();
+    expect(rows.map((row: any) => [row.data.title, row.userId])).toEqual([
+      ['/phrasebook/apply', userId],
+    ]);
+  });
+
   it('still ignores writes from anywhere else', async () => {
     await app.strapi.documents(UID).create({ data: { title: 'Programmatic' } });
     await settle();
