@@ -1102,6 +1102,52 @@ export interface PluginRewindVersion extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface PluginSignpostRedirect extends Struct.CollectionTypeSchema {
+  collectionName: 'signpost_redirects';
+  info: {
+    description: 'An address that has moved, and where to.';
+    displayName: 'Signpost Redirect';
+    pluralName: 'redirects';
+    singularName: 'redirect';
+  };
+  options: {
+    comment: 'Managed by strapi-plugin-signpost. Do not edit manually.';
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+    i18n: {
+      localized: false;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    enabled: Schema.Attribute.Boolean & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::signpost.redirect'
+    > &
+      Schema.Attribute.Private;
+    origin: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    source: Schema.Attribute.Text & Schema.Attribute.Required;
+    sourceHash: Schema.Attribute.String & Schema.Attribute.Required;
+    status: Schema.Attribute.Integer & Schema.Attribute.Required;
+    target: Schema.Attribute.Text & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface PluginUploadFile extends Struct.CollectionTypeSchema {
   collectionName: 'files';
   info: {
@@ -1389,6 +1435,7 @@ declare module '@strapi/strapi' {
       'plugin::review-workflows.workflow-stage': PluginReviewWorkflowsWorkflowStage;
       'plugin::rewind.event': PluginRewindEvent;
       'plugin::rewind.version': PluginRewindVersion;
+      'plugin::signpost.redirect': PluginSignpostRedirect;
       'plugin::upload.file': PluginUploadFile;
       'plugin::upload.folder': PluginUploadFolder;
       'plugin::users-permissions.permission': PluginUsersPermissionsPermission;

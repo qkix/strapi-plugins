@@ -24,6 +24,7 @@ body:
         - '@qkix/strapi-plugin-blueprint - the schema diagram'
         - '@qkix/strapi-plugin-ferry - import and export'
         - '@qkix/strapi-plugin-phrasebook - translation'
+        - '@qkix/strapi-plugin-signpost - redirects'
         - '@qkix/better-blocks-core'
         - '@qkix/better-blocks-react-renderer'
         - '@qkix/better-blocks-astro-renderer'

@@ -64,6 +64,10 @@
   - changed-files:
       - any-glob-to-any-file: 'packages/strapi-plugin-phrasebook/**'
 
+'pkg: signpost':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/strapi-plugin-signpost/**'
+
 'pkg: tooling':
   - changed-files:
       - any-glob-to-any-file:

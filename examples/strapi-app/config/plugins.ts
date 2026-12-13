@@ -82,6 +82,27 @@ const config = ({
     },
   },
   /**
+   * Signpost keeps old addresses working. Pages are the one type here with a
+   * slug, and this says where they live on the site: rename a published page and
+   * a redirect appears under Redirects. Same `resolve` reason as above.
+   */
+  signpost: {
+    enabled: true,
+    resolve: '../../packages/strapi-plugin-signpost',
+    config: {
+      addresses: {
+        'api::page.page': ({
+          locale,
+          slug,
+        }: {
+          locale: string;
+          slug?: string;
+        }) =>
+          slug ? (locale === 'en' ? `/${slug}` : `/${locale}/${slug}`) : null,
+      },
+    },
+  },
+  /**
    * Mux Video Uploader - enables the "Mux" source button in the Better Blocks
    * video block, which lists and searches Mux assets through this plugin's
    * admin API. Credentials come from a Mux **Access Token** (Mux dashboard →
