@@ -15,6 +15,7 @@ import { type RenderElementProps, ReactEditor } from 'slate-react';
 import { styled } from 'styled-components';
 
 import { type BlocksStore, useBlocksEditorContext } from '../BlocksEditor';
+import { isValidLinkUrl } from '../utils/isValidLinkUrl';
 import { editLink, removeLink } from '../utils/links';
 import {
   CustomElement,
@@ -66,19 +67,8 @@ const LinkContent = React.forwardRef<HTMLAnchorElement, LinkContentProps>(
     const [isSaveDisabled, setIsSaveDisabled] = React.useState(false);
 
     const onLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      setIsSaveDisabled(false);
       setLinkUrl(e.target.value);
-
-      try {
-        // eslint-disable-next-line no-new
-        new URL(
-          e.target.value?.startsWith('/')
-            ? `https://strapi.io${e.target.value}`
-            : e.target.value
-        );
-      } catch (error) {
-        setIsSaveDisabled(true);
-      }
+      setIsSaveDisabled(!isValidLinkUrl(e.target.value));
     };
 
     const handleSave: React.FormEventHandler = (e) => {
