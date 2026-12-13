@@ -162,6 +162,45 @@ hiding an option you cannot use is a convenience, not the enforcement.
 gate.** Deliberately: if it bypassed the gate the feature would be switched off for the
 account most people develop and operate with.
 
+## For AI clients
+
+Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),
+which lets a client such as Claude work on your content as one of your admin users. It
+needs Strapi 5.47 or newer. When it is on, Greenlight adds two tools to it:
+
+| Tool                        | What it does                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `greenlight_get_review`     | Where a document is in review, who reviews it, and what keeps it from being published. |
+| `greenlight_request_review` | Sends a document to review: from the first stage of its workflow to the second.        |
+
+```ts
+// config/server.ts
+export default ({ env }) => ({
+  // ...
+  mcp: { enabled: true },
+});
+```
+
+The client signs in with an **admin token**. The tools appear for a token that has the
+`read` permission above.
+
+**A client cannot approve a document.** There is no tool for it, and the one tool that
+moves a document takes no stage: it goes from the first stage to the second, or it is
+refused. It is refused when the second stage is the one that approves, when the document
+is anywhere but the first stage, and when a call names a stage. A client cannot send a
+document back or assign a reviewer either. Publishing through Strapi's own tools meets
+the same gate as publishing by hand, so an AI client can prepare a document and ask for
+a review, and a person still decides.
+
+A client sees and does no more than the token's owner could in the Content Manager:
+
+- A document the token may not read, in a locale it may not read, has no review to look
+  at. The answer is the same as for a document that does not exist.
+- Asking for a review needs the right to edit the document, and follows the roles the
+  two stages are limited to. They are checked against the roles of the token's owner.
+- The request is recorded in the history under the owner's name, with the note the
+  client left.
+
 ## System operations
 
 Seeds, imports and migrations publish on purpose and have no reviewer to answer to. They

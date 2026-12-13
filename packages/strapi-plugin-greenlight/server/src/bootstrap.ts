@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/strapi';
 
+import { registerMcpTools } from './mcp';
 import { stageFilter } from './middlewares/stageFilter';
 import { TABLES } from './uids';
 import { createIndexes } from './utils/indexes';
@@ -22,6 +23,7 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   strapi.server.use(stageFilter(strapi));
 
   warnIfEnterpriseFeatureActive(strapi);
+  registerMcpTools(strapi);
 };
 
 /**
