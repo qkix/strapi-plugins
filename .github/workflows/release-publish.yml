@@ -10,7 +10,12 @@ name: Release - publish
 # This is the only irreversible step in the repository - npm does not allow a
 # version to be republished - so it is guarded three ways: it refuses to run
 # outside main, it only tags versions that have no tag yet, and it publishes
-# only when that tagging produced something new.
+# only versions npm does not have.
+#
+# There is no npm token. npm trusts this workflow through OIDC ("trusted
+# publishing"): each package on npmjs.com names this repository and this file,
+# so renaming the file breaks publishing until every package is updated. A new
+# package needs its own entry too - see "Publishing to npm" in CONTRIBUTING.md.
 on:
   push:
     branches: [main]
@@ -51,14 +56,29 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Use Node.js 22
+      # Node 24 for the npm it ships: pnpm 10 hands the upload to the npm CLI,
+      # and trusted publishing needs npm >=11.5.1 while Node 22 bundles 10.x.
+      #
+      # No `registry-url`: it makes setup-node write an .npmrc with a placeholder
+      # token, which would turn a failed OIDC exchange into a misleading error.
+      - name: Use Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          # Astro 7 needs Node >=22.23.4; the runner's cached 22.x can be older.
+          node-version: 24
           check-latest: true
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+
+      # Checked before anything is tagged: an npm that is too old ignores OIDC
+      # and only fails at the upload.
+      - name: Check that npm supports trusted publishing
+        run: |
+          set -euo pipefail
+          version=$(npm --version)
+          echo "npm $version"
+          if [ "$(printf '%s\n' 11.5.1 "$version" | sort -V | head -n1)" != "11.5.1" ]; then
+            echo "Trusted publishing needs npm >=11.5.1." >&2
+            exit 1
+          fi
 
       - run: pnpm install --frozen-lockfile
 
@@ -74,7 +94,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           created=0
-          fresh=""
+          pending=""
           for manifest in packages/*/package.json; do
             name=$(node -p "require('./$manifest').name")
             private=$(node -p "require('./$manifest').private === true")
@@ -82,16 +102,22 @@ jobs:
             version=$(node -p "require('./$manifest').version")
             tag="$name@$version"
 
-            # An existing tag means this exact version already shipped. That is
-            # the normal case for every package a release did not touch, and it
-            # is what keeps the publish step below from offering npm a version
-            # it already has.
+            # An existing tag normally means this exact version already shipped,
+            # which is the case for every package a release did not touch. But
+            # tags are pushed before the upload, so a failed upload leaves a tag
+            # with nothing on npm behind it. Asking npm is what lets a re-run
+            # pick those up instead of reporting that there is nothing to do.
             if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-              echo "  $tag already exists - skipping"
+              if [ "$(npm view "$name@$version" version 2>/dev/null || true)" = "$version" ]; then
+                echo "  $tag already published - skipping"
+              else
+                pending="${pending:+$pending,}$name"
+                echo "  $tag exists but is not on npm - will publish"
+              fi
               continue
             fi
 
-            fresh="${fresh:+$fresh,}$name"
+            pending="${pending:+$pending,}$name"
 
             if [ "$DRY_RUN" = "true" ]; then
               echo "  would tag $tag"
@@ -106,20 +132,14 @@ jobs:
             git push origin --tags
           fi
 
-          echo "created=$created" >> "$GITHUB_OUTPUT"
-          echo "projects=$fresh" >> "$GITHUB_OUTPUT"
+          echo "projects=$pending" >> "$GITHUB_OUTPUT"
 
-      # No new tag means every version in the manifests is already released, so
-      # there is nothing to push and npm would reject it anyway.
-      #
-      # Only the freshly tagged projects are published. A release may cover one
-      # package while the rest of the workspace keeps versions npm already has,
-      # and offering those again fails the whole job - so the tag step's list of
-      # what was actually new is what gets published.
+      # Only the versions npm does not have are published. A release may cover
+      # one package while the rest of the workspace keeps versions that already
+      # shipped, and offering those again fails the whole job - so the tag
+      # step's list is what gets published.
       - name: Publish to npm
-        if: ${{ github.event_name == 'workflow_dispatch' || steps.tag.outputs.created != '0' }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
           PROJECTS: ${{ steps.tag.outputs.projects }}
         run: |
