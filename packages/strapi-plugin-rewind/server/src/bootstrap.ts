@@ -56,7 +56,7 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
 
     if (!config.trackApiWrites) {
       const url = strapi.requestContext.get()?.request?.url;
-      if (!url?.startsWith('/content-manager')) return false;
+      if (!url || !isEditorialRequest(url)) return false;
     }
 
     return true;
@@ -119,6 +119,17 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
     return result;
   });
 };
+
+/**
+ * Whether a request is somebody editing content, as opposed to an application
+ * writing through the API.
+ *
+ * That is the Content Manager, and Strapi's MCP server: an AI client there acts
+ * for the admin user who owns the token, through the same tools an editor has.
+ * Its edits are the ones most likely to need undoing.
+ */
+const isEditorialRequest = (url: string): boolean =>
+  url.startsWith('/content-manager') || /^\/mcp(?:[/?]|$)/.test(url);
 
 /**
  * Null for a programmatic write, which has no user behind it. Inventing one
