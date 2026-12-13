@@ -29,6 +29,30 @@ export interface Entry {
   data: Record<string, unknown>;
 }
 
+/** What one row may do, once somebody's permissions have been asked. */
+export interface Verdict {
+  /** Why the row may not be written at all. */
+  refusal?: string;
+  /** The row without the fields that may not be written. */
+  data: Record<string, unknown>;
+  /** The names of those fields. */
+  withheld: string[];
+}
+
+/**
+ * Who an import is made for.
+ *
+ * The importer does not know who is asking. Whoever calls it for a person hands
+ * this over; a script inside the project that calls the service does not.
+ */
+export interface Writer {
+  judge(entry: Entry, outcome: 'create' | 'update', publish: boolean): Promise<Verdict>;
+  /** Written with the content, so a document has the author it would have had. */
+  stamp(outcome: 'create' | 'update'): Record<string, unknown>;
+}
+
+type Outcome = 'create' | 'update' | 'skip' | 'error';
+
 /** Thrown to roll the transaction back once the report is already written. */
 class Abort extends Error {}
 
@@ -42,18 +66,27 @@ const importService = ({ strapi }: { strapi: Core.Strapi }) => {
      *
      * Same code path as the real thing, so what it promises is what happens.
      */
-    preview(options: Partial<ImportOptions> & { uid: string }, parsed: Parsed): Promise<Report> {
-      return self.run(options, parsed, false);
+    preview(
+      options: Partial<ImportOptions> & { uid: string },
+      parsed: Parsed,
+      writer?: Writer
+    ): Promise<Report> {
+      return self.run(options, parsed, false, writer);
     },
 
-    apply(options: Partial<ImportOptions> & { uid: string }, parsed: Parsed): Promise<Report> {
-      return self.run(options, parsed, true);
+    apply(
+      options: Partial<ImportOptions> & { uid: string },
+      parsed: Parsed,
+      writer?: Writer
+    ): Promise<Report> {
+      return self.run(options, parsed, true, writer);
     },
 
     async run(
       options: Partial<ImportOptions> & { uid: string },
       parsed: Parsed,
-      apply: boolean
+      apply: boolean,
+      writer?: Writer
     ): Promise<Report> {
       const opts: ImportOptions = { ...DEFAULTS, ...options };
 
@@ -95,6 +128,37 @@ const importService = ({ strapi }: { strapi: Core.Strapi }) => {
       }
 
       const existing = await self.existingDocuments(plan, opts, entries);
+
+      // Decide every row before writing any of them, so the dry run and the
+      // real run agree by construction rather than by care. Permissions come
+      // first: what may not be written is not looked up either.
+      const willPublish = opts.publish && plan.draftAndPublish && opts.status === 'published';
+      const withheld = new Set<string>();
+      const decided: Array<{ entry: Entry; outcome: Outcome; message?: string }> = [];
+
+      for (const entry of entries) {
+        const outcome = self.decide(entry, plan, existing, opts);
+        if (!writer || outcome === 'skip') {
+          decided.push({ entry, outcome });
+          continue;
+        }
+
+        const verdict = await writer.judge(entry, outcome, willPublish);
+        entry.data = verdict.data;
+        verdict.withheld.forEach((name) => withheld.add(name));
+        decided.push(
+          verdict.refusal
+            ? { entry, outcome: 'error', message: verdict.refusal }
+            : { entry, outcome }
+        );
+      }
+
+      if (withheld.size > 0) {
+        warnings.push(
+          `Left as they are, because you may not change them: ${[...withheld].sort().join(', ')}.`
+        );
+      }
+
       const resolved = await self.resolveRelations(plan, opts, entries, report);
       const media = await self.resolveMedia(plan, entries, report);
 
@@ -110,22 +174,17 @@ const importService = ({ strapi }: { strapi: Core.Strapi }) => {
         (entry) => collectRelations(entry.data, plan, planFor).length > 0
       );
 
-      // Decide every row before writing any of them, so the dry run and the
-      // real run agree by construction rather than by care.
-      const decided = entries.map((entry) => ({
-        entry,
-        outcome: self.decide(entry, plan, existing, opts),
-      }));
-
-      for (const { entry, outcome } of decided) {
+      for (const { entry, outcome, message } of decided) {
         if (outcome === 'create') report.created += 1;
         else if (outcome === 'update') report.updated += 1;
-        else report.skipped += 1;
+        else if (outcome === 'skip') report.skipped += 1;
+        else report.errored += 1;
 
         report.rows.push({
           row: entry.row,
           documentId: entry.documentId,
           outcome,
+          ...(message ? { message } : {}),
           ...(outcome === 'skip' ? { message: 'already present, and existing rows are kept' } : {}),
         });
       }
@@ -142,7 +201,7 @@ const importService = ({ strapi }: { strapi: Core.Strapi }) => {
 
       try {
         await strapi.db.transaction(async () => {
-          await self.write(decided, plan, opts, { media, exists, hasRelations }, report);
+          await self.write(decided, plan, opts, { media, exists, hasRelations, writer }, report);
 
           if (report.errored > 0 && !opts.continueOnError) {
             throw new Abort();
@@ -369,13 +428,14 @@ const importService = ({ strapi }: { strapi: Core.Strapi }) => {
      * be written second.
      */
     async write(
-      decided: Array<{ entry: Entry; outcome: 'create' | 'update' | 'skip' }>,
+      decided: Array<{ entry: Entry; outcome: Outcome }>,
       plan: Plan,
       opts: ImportOptions,
       context: {
         media: Map<string, number>;
         exists: (target: string, key: string) => boolean;
         hasRelations: boolean;
+        writer?: Writer;
       },
       report: Report
     ): Promise<void> {
@@ -394,10 +454,13 @@ const importService = ({ strapi }: { strapi: Core.Strapi }) => {
       };
 
       for (const { entry, outcome } of decided) {
-        if (outcome === 'skip') continue;
+        if (outcome === 'skip' || outcome === 'error') continue;
 
         try {
-          const data = self.content(entry, plan, context.media);
+          const data = {
+            ...self.content(entry, plan, context.media),
+            ...context.writer?.stamp(outcome),
+          };
 
           if (outcome === 'create') {
             const created = await strapi.documents(plan.uid as any).create({

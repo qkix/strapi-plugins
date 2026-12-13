@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Sidecar">
+  <rect width="512" height="512" rx="112" fill="#4945ff" />
+
+  <!--
+    Two panels side by side: the form, with its lines of text, and the page next
+    to it. The page is amber - amber marks the part that matters in every mark of
+    this family.
+
+    Both are 264 tall and centred on y 256. The gap between them is 24.
+  -->
+  <rect x="92" y="124" width="176" height="264" rx="24" fill="#ffffff" />
+  <rect x="122" y="166" width="116" height="20" rx="10" fill="#4945ff" />
+  <rect x="122" y="212" width="116" height="20" rx="10" fill="#4945ff" opacity="0.45" />
+  <rect x="122" y="258" width="76" height="20" rx="10" fill="#4945ff" opacity="0.45" />
+  <rect x="292" y="124" width="128" height="264" rx="24" fill="#f0a500" />
+</svg>

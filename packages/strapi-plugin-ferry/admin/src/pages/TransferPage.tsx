@@ -50,6 +50,9 @@ export const TransferPage = () => {
     };
   }, [get]);
 
+  const exportable = contentTypes.filter((type) => type.canExport);
+  const importable = contentTypes.filter((type) => type.canImport);
+
   return (
     <Page.Main>
       <Layouts.Header
@@ -68,17 +71,21 @@ export const TransferPage = () => {
           <Flex direction="column" gap={2} padding={10} alignItems="center">
             <Typography variant="delta">Nothing to carry yet</Typography>
             <Typography textColor="neutral600">
-              Create a content type, and it will show up here.
+              A content type shows up here once there is one your role may read or edit.
             </Typography>
           </Flex>
         ) : (
           <Flex gap={6} alignItems="flex-start" wrap="wrap">
-            <Panel>
-              <ExportPanel contentTypes={contentTypes} />
-            </Panel>
-            <Panel>
-              <ImportPanel contentTypes={contentTypes} />
-            </Panel>
+            {exportable.length > 0 && (
+              <Panel>
+                <ExportPanel contentTypes={exportable} />
+              </Panel>
+            )}
+            {importable.length > 0 && (
+              <Panel>
+                <ImportPanel contentTypes={importable} />
+              </Panel>
+            )}
           </Flex>
         )}
       </Layouts.Content>

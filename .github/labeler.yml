@@ -68,6 +68,10 @@
   - changed-files:
       - any-glob-to-any-file: 'packages/strapi-plugin-signpost/**'
 
+'pkg: sidecar':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/strapi-plugin-sidecar/**'
+
 'pkg: tooling':
   - changed-files:
       - any-glob-to-any-file:

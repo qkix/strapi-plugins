@@ -59,20 +59,46 @@ const bool = (value: unknown, fallback: boolean): boolean => {
   return String(value).toLowerCase() === 'true';
 };
 
+/**
+ * Carries a refusal through as a refusal.
+ *
+ * Everything else that goes wrong here is about the file or the request, and is
+ * answered with 400.
+ */
+const explain = (ctx: any, error: unknown) =>
+  ctx.throw((error as Error).name === 'ForbiddenError' ? 403 : 400, (error as Error).message);
+
 const transfer = ({ strapi }: { strapi: Core.Strapi }) => ({
-  /** The content types Ferry can carry, for the picker. */
+  /** The content types this person can carry, and in which direction. */
   async catalogue(ctx: any) {
-    ctx.body = { contentTypes: plugin(strapi).service('schema').catalogue() };
+    const { userAbility } = ctx.state;
+    const access = plugin(strapi).service('access');
+    const may = (action: string): boolean => userAbility.can(`plugin::${PLUGIN_ID}.${action}`);
+
+    ctx.body = {
+      contentTypes: plugin(strapi)
+        .service('schema')
+        .catalogue()
+        .map((type: { uid: string }) => ({
+          ...type,
+          canExport: may('export') && access.canExport(type.uid, userAbility),
+          canImport: may('import') && access.canImport(type.uid, userAbility),
+        }))
+        .filter((type: any) => type.canExport || type.canImport),
+    };
   },
 
   /** What would travel, and what would not, before anyone commits to it. */
   async plan(ctx: any) {
     const { uid } = ctx.params;
-    try {
-      ctx.body = plugin(strapi).service('schema').plan(uid);
-    } catch (error) {
-      ctx.throw(404, (error as Error).message);
+    const { userAbility } = ctx.state;
+    const schema = plugin(strapi).service('schema');
+    const access = plugin(strapi).service('access');
+
+    if (!schema.allowed(uid) || !schema.model(uid) || !access.canExport(uid, userAbility)) {
+      return ctx.throw(404, `There is no content type ${uid} you can export.`);
     }
+    ctx.body = access.visiblePlan(uid, userAbility);
   },
 
   async export(ctx: any) {
@@ -94,7 +120,19 @@ const transfer = ({ strapi }: { strapi: Core.Strapi }) => ({
     };
 
     try {
-      const result = await plugin(strapi).service('exporter').run(options);
+      const permitted = await plugin(strapi)
+        .service('access')
+        .forReading(options, ctx.state.userAbility);
+      const result = await plugin(strapi)
+        .service('exporter')
+        .run(permitted.options, permitted.reader);
+
+      // A copy with fields missing has to say so, or it passes for a whole one.
+      if (permitted.hiddenFields.length > 0) {
+        result.warnings.push(
+          `Not in this file, because you may not read them: ${permitted.hiddenFields.join(', ')}.`
+        );
+      }
 
       // Two ways out of here, because two very different things are asking.
       //
@@ -127,7 +165,7 @@ const transfer = ({ strapi }: { strapi: Core.Strapi }) => ({
       ctx.type = result.mime;
       ctx.body = result.body;
     } catch (error) {
-      ctx.throw(400, (error as Error).message);
+      explain(ctx, error);
     }
   },
 
@@ -147,13 +185,6 @@ const runImport = async (ctx: any, strapi: Core.Strapi, apply: boolean) => {
 
   if (!uid) ctx.throw(400, 'Name the content type to import into as `uid`.');
 
-  let plan;
-  try {
-    plan = plugin(strapi).service('schema').plan(uid);
-  } catch (error) {
-    return ctx.throw(404, (error as Error).message);
-  }
-
   const text = await readUpload(ctx);
   const format = formatOf(ctx, uploadName(ctx));
 
@@ -168,13 +199,15 @@ const runImport = async (ctx: any, strapi: Core.Strapi, apply: boolean) => {
   };
 
   try {
-    const parsed = parseFile(text, format, plan);
+    const { user, userAbility } = ctx.state;
+    const writer = await plugin(strapi).service('access').forWriting(options, user, userAbility);
+    const parsed = parseFile(text, format, plugin(strapi).service('schema').plan(uid));
     const importer = plugin(strapi).service('importer');
     ctx.body = apply
-      ? await importer.apply(options, parsed)
-      : await importer.preview(options, parsed);
+      ? await importer.apply(options, parsed, writer)
+      : await importer.preview(options, parsed, writer);
   } catch (error) {
-    ctx.throw(400, (error as Error).message);
+    explain(ctx, error);
   }
 };
 

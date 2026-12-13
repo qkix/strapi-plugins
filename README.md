@@ -50,6 +50,9 @@ Formatting, media and relations survive, and you read the result before it is sa
 page and its old address keeps working. Editors get a list to add to, CSV import and export,
 and your site gets an endpoint to ask.
 
+**[Sidecar](./packages/strapi-plugin-sidecar)** - preview. The real page of your site next to the
+form, as a draft, refreshed on every save, at the width of a phone, a tablet or a computer.
+
 They are separate products that share a workspace, and increasingly an interface:
 Chartkit registers itself as a Better Blocks block type through a public API rather
 than either one knowing the other's internals.
@@ -75,6 +78,7 @@ than either one knowing the other's internals.
 | [`@qkix/strapi-plugin-ferry`](./packages/strapi-plugin-ferry)                   | Strapi v5 plugin - import and export as JSON or CSV, keyed on documentId, with a dry run before anything is written.                      |
 | [`@qkix/strapi-plugin-phrasebook`](./packages/strapi-plugin-phrasebook)         | Strapi v5 plugin - translate a document with your own provider, reviewed side by side before it is saved as a draft.                      |
 | [`@qkix/strapi-plugin-signpost`](./packages/strapi-plugin-signpost)             | Strapi v5 plugin - redirects that follow a changed slug, with a list, CSV import and export, and an endpoint for your site.               |
+| [`@qkix/strapi-plugin-sidecar`](./packages/strapi-plugin-sidecar)               | Strapi v5 plugin - your site next to the editor, showing the draft and refreshed on every save.                                           |
 
 The renderers re-export the document types, so consumers keep importing
 `BlocksContent` from whichever renderer they already use - for reading content,

@@ -195,6 +195,22 @@ They are separate because they are different risks. An export is a copy; an
 import replaces what is there. A role that may take a copy away has no automatic
 claim on replacing production.
 
+They say who may use Ferry, and not which content. That is decided by the role's
+permissions in the Content Manager, so nobody gets more here than in the edit
+view:
+
+- **Export** needs _Read_ on the content type. Entries, locales and fields the
+  role may not read are left out, and a warning names the fields. A filter or a
+  sort on such a field is refused.
+- **Import** needs _Create_ for new documents and _Update_ for existing ones, and
+  _Publish_ to publish them. A row that is not allowed counts as failed, and the
+  dry run already says so.
+- A field the role may not edit is left as it is, with a warning. A component
+  with a field like that is left alone as a whole, because an import replaces
+  components and would wipe the rest of it.
+
+Imported documents record who imported them as their author or last editor.
+
 ## For AI clients
 
 Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),

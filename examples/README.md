@@ -60,3 +60,10 @@ live in each repo's own playground:
 Every renderer app lists all three, so a block can be compared across renderers
 without switching stacks. Seeding only runs when the Article collection is
 empty.
+
+## The preview
+
+Open an article in the admin panel and press **Show here** under Save. The React
+example appears next to the form with the draft of that article, and refreshes
+when you save. Its address is in `strapi-app/config/admin.ts`, and the
+`PREVIEW_URL` variable points it somewhere else.

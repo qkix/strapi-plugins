@@ -88,6 +88,38 @@ One permission, `blueprint.read`, under **Settings → Administration panel →
 Roles**. There is nothing else to guard: the plugin only reads, and everything
 it shows is already visible to anyone who can open the Content-Type Builder.
 
+## For AI clients
+
+Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),
+which lets a client such as Claude work in your project as one of your admin
+users. It needs Strapi 5.47 or newer. When it is on, Blueprint adds one tool to it:
+
+| Tool                        | What it does                                                                |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `blueprint_describe_schema` | The content types and components, their fields, and what is joined to what. |
+
+```ts
+// config/server.ts
+export default ({ env }) => ({
+  // ...
+  mcp: { enabled: true },
+});
+```
+
+The client signs in with an **admin token**. The tool appears for a token that
+has the `blueprint.read` permission, and for no other.
+
+It answers with the graph the diagram is drawn from, as data: each field says
+what it points at, and `links` lists every relation, component and dynamic zone
+once. That is what a client needs before it reads or writes content, and cannot
+see from one content type at a time. On a large project it can ask for a few
+uids and get those, with their links.
+
+- It only reads, and it returns the schema, never an entry.
+- `exclude` from the [configuration](#configuration) applies here too.
+- Like the diagram, it shows the whole schema to whoever holds the permission,
+  including content types that token cannot open in the Content Manager.
+
 ## Drawn on the server
 
 The diagram is laid out and rendered to SVG by the server, and the admin panel

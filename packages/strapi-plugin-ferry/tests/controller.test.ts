@@ -18,10 +18,20 @@ import { ARTICLE, bootWithFerry } from './helpers';
 
 let app: TestStrapiInstance;
 let strapi: any;
+/** A super admin, who may do everything: what others may is in access.test.ts. */
+let state: any;
 
 beforeAll(async () => {
   app = await bootWithFerry();
   strapi = app.strapi;
+
+  const superAdmin = await strapi.service('admin::role').getSuperAdmin();
+  const { id } = await strapi
+    .service('admin::user')
+    .create({ email: 'ferry@example.com', firstname: 'F', isActive: true, roles: [superAdmin.id] });
+  const user = await strapi.db.query('admin::user').findOne({ where: { id }, populate: ['roles'] });
+  const userAbility = await strapi.service('admin::permission').engine.generateUserAbility(user);
+  state = { user, userAbility };
 
   await strapi.documents(ARTICLE).create({
     data: { documentId: 'ferryctrlone00000001', title: 'One' },
@@ -34,6 +44,7 @@ const controller = () => strapi.plugin('ferry').controller('transfer');
 
 /** Enough of a Koa context for a controller that only reads and writes a body. */
 const makeCtx = (body: any = {}, params: any = {}) => ({
+  state,
   request: { body, files: undefined as any },
   params,
   body: undefined as any,
@@ -92,7 +103,7 @@ describe('export', () => {
   it('5. refuses a content type that is out of bounds', async () => {
     await expect(
       controller().export(makeCtx({ uid: 'plugin::upload.file', envelope: true }))
-    ).rejects.toThrow('400');
+    ).rejects.toThrow('403');
   });
 });
 
