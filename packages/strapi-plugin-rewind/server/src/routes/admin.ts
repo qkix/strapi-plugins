@@ -3,9 +3,29 @@
  * the access service, because a version is exactly as private as the document it
  * is a copy of: reading needs read, restoring and pinning need update.
  */
+const canReadActivity = {
+  policies: [
+    'admin::isAuthenticatedAdmin',
+    { name: 'admin::hasPermissions', config: { actions: ['plugin::rewind.activity.read'] } },
+  ],
+};
+
 export default {
   type: 'admin',
   routes: [
+    { method: 'GET', path: '/activity', handler: 'activity.find', config: canReadActivity },
+    {
+      method: 'GET',
+      path: '/activity/options',
+      handler: 'activity.options',
+      config: canReadActivity,
+    },
+    {
+      method: 'GET',
+      path: '/activity/export',
+      handler: 'activity.export',
+      config: canReadActivity,
+    },
     {
       method: 'GET',
       path: '/versions',

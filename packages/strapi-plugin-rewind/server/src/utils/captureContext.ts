@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+import type { NewEvent } from '../activity/types';
+
 export type Origin =
   'create' | 'update' | 'clone' | 'publish' | 'unpublish' | 'discardDraft' | 'restore';
 
@@ -45,6 +47,8 @@ const ORIGIN_PRIORITY: Origin[] = [
  */
 interface TransactionBuffer {
   intents: SnapshotIntent[];
+  /** Lines for the activity log, which is told about the same commit. */
+  events: NewEvent[];
   flushRegistered: boolean;
 }
 
@@ -53,7 +57,7 @@ const buffers = new WeakMap<object, TransactionBuffer>();
 export const bufferFor = (trx: object): TransactionBuffer => {
   let buffer = buffers.get(trx);
   if (!buffer) {
-    buffer = { intents: [], flushRegistered: false };
+    buffer = { intents: [], events: [], flushRegistered: false };
     buffers.set(trx, buffer);
   }
   return buffer;

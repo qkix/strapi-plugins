@@ -81,7 +81,7 @@ beforeAll(async () => {
       rewind: {
         enabled: true,
         resolve: PLUGIN_ROOT,
-        config: { contentTypes: [UID] },
+        config: { contentTypes: [UID], activityLog: { enabled: true } },
       },
     },
     serverConfig: { mcp: { enabled: true } },
@@ -146,6 +146,20 @@ describe('writes through the MCP server', () => {
     expect(rows[0].origin).toBe('create');
     expect(rows[0].data.title).toBe('Written by an agent');
     expect(rows[0].userId).toBe(userId);
+  });
+
+  it('names that owner in the activity log, and says it came through an AI client', async () => {
+    const { data } = await callTool('create_article', { data: { title: 'From an AI client' } });
+    const event = await app.strapi.db
+      .query('plugin::rewind.event')
+      .findOne({ where: { relatedDocumentId: data.documentId } });
+    expect(event).toMatchObject({
+      action: 'entry.create',
+      actorType: 'admin',
+      actorId: userId,
+      actorName: 'Mcp',
+      source: 'mcp',
+    });
   });
 
   it('records an update and a publish', async () => {

@@ -1,0 +1,63 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rewind_events",
+  "info": {
+    "singularName": "event",
+    "pluralName": "events",
+    "displayName": "Rewind Event",
+    "description": "One line of the activity log: who did what, to what, and when."
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Managed by strapi-plugin-rewind. Do not edit manually."
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    },
+    "content-type-builder": {
+      "visible": false
+    },
+    "i18n": {
+      "localized": false
+    }
+  },
+  "attributes": {
+    "action": {
+      "type": "string",
+      "required": true
+    },
+    "contentType": {
+      "type": "string"
+    },
+    "relatedDocumentId": {
+      "type": "string"
+    },
+    "locale": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "actorType": {
+      "type": "string",
+      "required": true
+    },
+    "actorId": {
+      "type": "integer"
+    },
+    "actorName": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "required": true
+    },
+    "details": {
+      "type": "json"
+    },
+    "versionId": {
+      "type": "integer"
+    }
+  }
+}

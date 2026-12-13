@@ -4,6 +4,30 @@ import { PLUGIN_ID } from './pluginId';
 export default {
   register(app: any) {
     app.registerPlugin({ id: PLUGIN_ID, name: PLUGIN_ID, isReady: true });
+
+    /**
+     * Under Settings, because it is for whoever runs the project rather than for
+     * editors. The server only registers the permission while the log is on, so
+     * with the log off nobody sees this.
+     */
+    app.createSettingSection(
+      {
+        id: PLUGIN_ID,
+        intlLabel: { id: `${PLUGIN_ID}.settings.section`, defaultMessage: 'Rewind' },
+      },
+      [
+        {
+          id: `${PLUGIN_ID}-activity`,
+          to: `/settings/${PLUGIN_ID}/activity`,
+          intlLabel: { id: `${PLUGIN_ID}.settings.activity`, defaultMessage: 'Activity log' },
+          Component: async () => {
+            const { ProtectedActivityPage } = await import('./pages/ActivityPage');
+            return { default: ProtectedActivityPage };
+          },
+          permissions: [{ action: `plugin::${PLUGIN_ID}.activity.read`, subject: null }],
+        },
+      ]
+    );
   },
 
   bootstrap(app: any) {

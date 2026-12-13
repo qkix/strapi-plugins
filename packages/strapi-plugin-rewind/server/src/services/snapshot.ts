@@ -9,6 +9,14 @@ import type { SnapshotIntent } from '../utils/captureContext';
 
 export const VERSION_UID = 'plugin::rewind.version';
 
+/** A version that was just written, and the document it is of. */
+export interface WrittenVersion {
+  id: number;
+  contentType: string;
+  relatedDocumentId: string;
+  locale: string | null;
+}
+
 /**
  * Origins that anchor the history.
  *
@@ -111,13 +119,16 @@ const snapshot = ({ strapi }: { strapi: Core.Strapi }) => {
      * Called from the transaction's commit hook and never awaited by the write
      * path - a failure here must not be able to reach the editor's save.
      */
-    async captureAll(intents: SnapshotIntent[], userId: number | null): Promise<void> {
+    async captureAll(intents: SnapshotIntent[], userId: number | null): Promise<WrittenVersion[]> {
+      const written: WrittenVersion[] = [];
       for (const intent of intents) {
-        await this.capture(intent, userId);
+        written.push(...(await this.capture(intent, userId)));
       }
+      return written;
     },
 
-    async capture(intent: SnapshotIntent, userId: number | null): Promise<void> {
+    async capture(intent: SnapshotIntent, userId: number | null): Promise<WrittenVersion[]> {
+      const written: WrittenVersion[] = [];
       const { uid, relatedDocumentId, locale, origin } = intent;
 
       // `discardDraft` is the one action whose interesting state is the one it
@@ -137,7 +148,7 @@ const snapshot = ({ strapi }: { strapi: Core.Strapi }) => {
           if (previous?.contentHash === contentHash) continue;
         }
 
-        await strapi.db.query(VERSION_UID).create({
+        const { id } = await strapi.db.query(VERSION_UID).create({
           data: {
             contentType: uid,
             relatedDocumentId,
@@ -153,7 +164,9 @@ const snapshot = ({ strapi }: { strapi: Core.Strapi }) => {
             pinned: false,
           },
         });
+        written.push({ id, contentType: uid, relatedDocumentId, locale: rowLocale });
       }
+      return written;
     },
   };
 };

@@ -217,6 +217,66 @@ the document, and it is the whole of it: a version is pinned or it is not.
 Nothing else about the version changes, and unpinning hands it straight back to
 the next prune.
 
+## The activity log
+
+The history answers "what happened to this document". The activity log answers
+"who did what, anywhere": one list for the whole project, under **Settings >
+Rewind > Activity log**.
+
+<img src="https://raw.githubusercontent.com/qkix/strapi-plugins/main/packages/strapi-plugin-rewind/docs/activity.png" alt="The activity log: filters for who, action, content type and dates above a table of sign-ins, edits, role and permission changes, and an article created through an AI client" width="900" />
+
+It is off until you turn it on:
+
+```ts
+// config/plugins.ts
+rewind: {
+  enabled: true,
+  config: {
+    contentTypes: ['api::article.article'],
+    activityLog: { enabled: true },
+  },
+},
+```
+
+| Logged         | Which events                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Content        | Create, edit, clone, publish, unpublish, discard and delete, in every content type of your project, versioned or not. |
+| Site users     | The same, for the users of the Users & Permissions plugin.                                                            |
+| Files          | Uploaded, changed and deleted.                                                                                        |
+| Signing in     | Administrators signing in and out, and failed attempts.                                                               |
+| Administrators | Added, changed and removed, with the roles they were given or lost.                                                   |
+| Roles          | Created, changed and deleted, and which permissions were added or taken away.                                         |
+| API tokens     | Created, changed, regenerated and deleted. Not each use of one.                                                       |
+
+Each line says who it was: an administrator, an API token, a signed-in user of
+the site, somebody not signed in, or the server itself. An administrator working
+through an AI client is marked as such.
+
+Where Rewind has a version of the entry, the line has a **What changed** link.
+The list can be filtered, and **Export CSV** saves what the filters show, up to
+50,000 lines.
+
+### Who can read it
+
+Super admins, and roles with **Read the activity log** under _Settings > Roles >
+Plugins > Rewind_. Give it with care: the log shows entry titles and names of
+administrators from the whole project, including content the role cannot open.
+What changed inside an entry still follows the permissions on that entry.
+
+### What it leaves out
+
+- **Secrets.** It says that a password or a key changed, never what it was.
+- **IP addresses and browsers.** They are not stored.
+- **The address typed in a failed sign-in**, unless it belongs to an
+  administrator. People type passwords into the wrong field.
+- **Writes that bypass the Document Service**, such as `strapi.db.query()` on
+  your own content.
+
+Lines are written just after the change is saved, so that logging can never make
+a save fail. If the server dies in that moment, the line is lost. Anyone with
+access to the database can also edit the table. Treat it as a way to find out
+what happened, not as evidence for a compliance audit.
+
 ## For AI clients
 
 Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),
@@ -256,16 +316,19 @@ edit, without `trackApiWrites`.
 
 ## Configuration
 
-| Option                     | Default       | Meaning                                                                                                                                                                                                         |
-| -------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contentTypes`             | `[]`          | Which content types to version. Empty means none.                                                                                                                                                               |
-| `trackApiWrites`           | `false`       | Also version writes from REST, GraphQL and your own code. `userId` is null for those. Edits made in the Content Manager, by an AI client through Strapi's MCP server, or with Phrasebook, are always versioned. |
-| `retention.enabled`        | `true`        | Thin old versions on a schedule. `false` keeps everything forever and leaves the table to you.                                                                                                                  |
-| `retention.keepAllDays`    | `7`           | Keep every version this many days back.                                                                                                                                                                         |
-| `retention.dailyUntilDays` | `30`          | Then keep one a day, up to this age.                                                                                                                                                                            |
-| `retention.maxAgeDays`     | `365`         | Then keep one a week, and drop anything older.                                                                                                                                                                  |
-| `retention.keepAnchors`    | `true`        | Never thin publish, unpublish, discard or restore versions, whatever their age.                                                                                                                                 |
-| `cron`                     | `'0 3 * * *'` | When the thinning runs, in the server's timezone.                                                                                                                                                               |
+| Option                      | Default       | Meaning                                                                                                                                                                                                         |
+| --------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contentTypes`              | `[]`          | Which content types to version. Empty means none.                                                                                                                                                               |
+| `trackApiWrites`            | `false`       | Also version writes from REST, GraphQL and your own code. `userId` is null for those. Edits made in the Content Manager, by an AI client through Strapi's MCP server, or with Phrasebook, are always versioned. |
+| `retention.enabled`         | `true`        | Thin old versions on a schedule. `false` keeps everything forever and leaves the table to you.                                                                                                                  |
+| `retention.keepAllDays`     | `7`           | Keep every version this many days back.                                                                                                                                                                         |
+| `retention.dailyUntilDays`  | `30`          | Then keep one a day, up to this age.                                                                                                                                                                            |
+| `retention.maxAgeDays`      | `365`         | Then keep one a week, and drop anything older.                                                                                                                                                                  |
+| `retention.keepAnchors`     | `true`        | Never thin publish, unpublish, discard or restore versions, whatever their age.                                                                                                                                 |
+| `activityLog.enabled`       | `false`       | Keep the [activity log](#the-activity-log).                                                                                                                                                                     |
+| `activityLog.retentionDays` | `90`          | How many days a line is kept. `false` keeps them forever.                                                                                                                                                       |
+| `activityLog.ignore`        | `[]`          | Content types to leave out of the log, by uid. For types the site writes to all day, such as form submissions.                                                                                                  |
+| `cron`                      | `'0 3 * * *'` | When the thinning runs, and old log lines are removed, in the server's timezone.                                                                                                                                |
 
 The three windows must widen in order - `keepAllDays <= dailyUntilDays <=
 maxAgeDays` - and the plugin refuses to boot rather than delete on a guess if
@@ -298,7 +361,7 @@ Worth knowing before you install it, not after:
 
 Strapi's schema sync drops tables belonging to content types it no longer sees.
 Disable this plugin for a single boot and the history would go with it - so on
-boot Rewind adds its table to Strapi's `persisted_tables` list, which is the
+boot Rewind adds its tables to Strapi's `persisted_tables` list, which is the
 same mechanism Strapi uses to protect its own. Nothing to configure.
 
 ## Requirements

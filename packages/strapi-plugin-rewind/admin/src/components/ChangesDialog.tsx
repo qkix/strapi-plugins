@@ -153,19 +153,25 @@ export const ChangesDialog = ({
   againstId,
   onChangeAgainst,
   hasUnloadedVersions,
+  failure = 'Could not compare these versions.',
 }: {
   diff: VersionDiff | null;
   loading: boolean;
   onClose: () => void;
   /** How the version this was opened from reads, e.g. "Edited · 2 min ago". */
   subject: string;
-  /** Every other loaded version of the same document, already described. */
-  options: Array<{ id: number; name: string }>;
+  /**
+   * Every other loaded version of the same document, already described. Left
+   * out where there is no list to choose from, which leaves out the choice.
+   */
+  options?: Array<{ id: number; name: string }>;
   /** null means the version saved immediately before the subject. */
-  againstId: number | null;
-  onChangeAgainst: (againstId: number | null) => void;
+  againstId?: number | null;
+  onChangeAgainst?: (againstId: number | null) => void;
   /** Whether the panel is still holding older versions back behind its pager. */
-  hasUnloadedVersions: boolean;
+  hasUnloadedVersions?: boolean;
+  /** Said when there is no comparison to show. */
+  failure?: string;
 }) => (
   <Modal.Root open onOpenChange={onClose}>
     <Modal.Content>
@@ -175,7 +181,7 @@ export const ChangesDialog = ({
       <Modal.Body>
         <Flex direction="column" alignItems="stretch" gap={2} paddingBottom={4}>
           <Typography variant="pi" textColor="neutral600">
-            Comparing <b>{subject}</b> with
+            Comparing <b>{subject}</b> with{options ? null : ' the version saved just before it'}
           </Typography>
           {/*
             Every value here is a string, including the ids.
@@ -185,21 +191,25 @@ export const ChangesDialog = ({
             and then returning to the default renders the trigger blank, with
             the right diff underneath it.
           */}
-          <SingleSelect
-            aria-label="Compare with"
-            size="S"
-            value={againstId === null ? PREVIOUS : String(againstId)}
-            onChange={(value) => onChangeAgainst(String(value) === PREVIOUS ? null : Number(value))}
-          >
-            <SingleSelectOption value={PREVIOUS}>
-              The version saved just before it
-            </SingleSelectOption>
-            {options.map((option) => (
-              <SingleSelectOption key={option.id} value={String(option.id)}>
-                {option.name}
+          {options ? (
+            <SingleSelect
+              aria-label="Compare with"
+              size="S"
+              value={againstId ? String(againstId) : PREVIOUS}
+              onChange={(value) =>
+                onChangeAgainst?.(String(value) === PREVIOUS ? null : Number(value))
+              }
+            >
+              <SingleSelectOption value={PREVIOUS}>
+                The version saved just before it
               </SingleSelectOption>
-            ))}
-          </SingleSelect>
+              {options.map((option) => (
+                <SingleSelectOption key={option.id} value={String(option.id)}>
+                  {option.name}
+                </SingleSelectOption>
+              ))}
+            </SingleSelect>
+          ) : null}
           {hasUnloadedVersions ? (
             <Typography variant="pi" textColor="neutral600">
               Only versions loaded in the panel are listed. Use <b>Show older versions</b> there to
@@ -213,7 +223,7 @@ export const ChangesDialog = ({
             <Loader small>Comparing</Loader>
           </Flex>
         ) : !diff ? (
-          <Typography textColor="danger600">Could not compare these versions.</Typography>
+          <Typography textColor="danger600">{failure}</Typography>
         ) : (
           <Flex direction="column" alignItems="stretch" gap={4}>
             {!diff.from ? (

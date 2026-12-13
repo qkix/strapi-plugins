@@ -32,6 +32,8 @@ const config = ({
       // a relation is where a version has to remember what it pointed at, not
       // just which row it was.
       contentTypes: ['api::article.article', 'api::page.page'],
+      // Who did what across the project, under Settings > Activity log.
+      activityLog: { enabled: true },
     },
   },
   /**

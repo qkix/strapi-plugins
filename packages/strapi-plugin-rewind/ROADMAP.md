@@ -20,12 +20,6 @@ them - and a preview that says what the rest of the document keeps.
 
 ## Later
 
-### A history across documents
-
-The panel is per document. "What changed in this content type this week" is a
-different and useful view of the same rows, and is close to what an audit log
-would be.
-
 ### Hand a version to Ferry
 
 A version is a snapshot of a document, and Ferry writes snapshots of documents to
