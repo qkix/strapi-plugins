@@ -1,3 +1,13 @@
+## 0.26.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-better-blocks:** allow same-page anchors as links ([#209](https://github.com/qkix/strapi-plugins/pull/209))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.25.2 (2026-11-21)
 
 ### 🩹 Fixes
