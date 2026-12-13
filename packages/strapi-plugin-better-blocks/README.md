@@ -38,9 +38,10 @@
 7. [Turning Editor Features Off](#turning-editor-features-off)
 8. [Media Embeds (CSP Configuration)](#media-embeds-csp-configuration)
 9. [Frontend Rendering](#frontend-rendering)
-10. [Adding Your Own Block Type](#adding-your-own-block-type)
-11. [Contributing](#contributing)
-12. [License](#license)
+10. [Writing Content with AI](#writing-content-with-ai)
+11. [Adding Your Own Block Type](#adding-your-own-block-type)
+12. [Contributing](#contributing)
+13. [License](#license)
 
 ---
 
@@ -785,6 +786,31 @@ framework-specific notes.
 - **Node.js** &ge; 20.0.0
 - **Strapi** v5.x
 - **Slate** 0.94.1 (bundled with Strapi)
+
+## Writing Content with AI
+
+Strapi 5.47 and newer has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server), which lets a client such as Claude create and edit entries. To that server a Better Blocks field is just "any JSON", so on its own a client has to guess the format. With the plugin installed it gets two more tools:
+
+| Tool                          | What it does                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `better_blocks_from_markdown` | Turns markdown into a Better Blocks document, with the same parser as pasting markdown into the editor. |
+| `better_blocks_validate`      | Checks a document and says where it is broken, before it is saved and stops the editor from opening.    |
+
+```ts
+// config/server.ts
+export default ({ env }) => ({
+  // ...
+  mcp: { enabled: true },
+});
+```
+
+There is nothing to configure in the plugin. The tools appear for an admin token that may create or update a content type with a Better Blocks field. They save nothing themselves: that stays with Strapi's own tools and the token's permissions there.
+
+Good to know:
+
+- Markdown has no colours, callouts, buttons or embeds, so neither does a converted document. An image is linked by its address, not uploaded to the Media Library.
+- A block added by [another plugin](#adding-your-own-block-type) is reported as `unknown-blocks` rather than as an error, because block types are registered in the browser and the server does not know them.
+- [Features you turned off](#turning-editor-features-off) are not checked, the same as when pasting.
 
 ## Adding Your Own Block Type
 
