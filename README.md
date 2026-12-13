@@ -42,6 +42,10 @@ with relations, components and dynamic zones that survive the trip. Everything i
 resolved and reported before a single row is written, and an import that hits a problem
 rolls back rather than leaving half of it applied.
 
+**[Phrasebook](./packages/strapi-plugin-phrasebook)** - translate a document into another
+language with your own DeepL, Claude or OpenAI-compatible account, local models included.
+Formatting, media and relations survive, and you read the result before it is saved.
+
 They are separate products that share a workspace, and increasingly an interface:
 Chartkit registers itself as a Better Blocks block type through a public API rather
 than either one knowing the other's internals.
@@ -65,6 +69,7 @@ than either one knowing the other's internals.
 | [`@qkix/strapi-plugin-greenlight`](./packages/strapi-plugin-greenlight)         | Strapi v5 plugin - multi-stage content review with a publish gate: nothing goes live until it is approved.                                |
 | [`@qkix/strapi-plugin-blueprint`](./packages/strapi-plugin-blueprint)           | Strapi v5 plugin - a schema diagram covering content types, components and dynamic zones, rendered as SVG on the server.                  |
 | [`@qkix/strapi-plugin-ferry`](./packages/strapi-plugin-ferry)                   | Strapi v5 plugin - import and export as JSON or CSV, keyed on documentId, with a dry run before anything is written.                      |
+| [`@qkix/strapi-plugin-phrasebook`](./packages/strapi-plugin-phrasebook)         | Strapi v5 plugin - translate a document with your own provider, reviewed side by side before it is saved as a draft.                      |
 
 The renderers re-export the document types, so consumers keep importing
 `BlocksContent` from whichever renderer they already use - for reading content,

@@ -13,6 +13,7 @@ body:
         - '@qkix/strapi-plugin-greenlight - review stages and the publish gate'
         - '@qkix/strapi-plugin-blueprint - the schema diagram'
         - '@qkix/strapi-plugin-ferry - import and export'
+        - '@qkix/strapi-plugin-phrasebook - translation'
         - '@qkix/better-blocks-core'
         - '@qkix/better-blocks-react-renderer'
         - '@qkix/better-blocks-astro-renderer'

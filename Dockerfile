@@ -36,6 +36,7 @@ COPY packages/strapi-plugin-rewind/package.json packages/strapi-plugin-rewind/
 COPY packages/strapi-plugin-greenlight/package.json packages/strapi-plugin-greenlight/
 COPY packages/strapi-plugin-blueprint/package.json packages/strapi-plugin-blueprint/
 COPY packages/strapi-plugin-ferry/package.json packages/strapi-plugin-ferry/
+COPY packages/strapi-plugin-phrasebook/package.json packages/strapi-plugin-phrasebook/
 # tooling/* goes in whole, not just its manifests: with the hoisted linker pnpm
 # materialises workspace packages at install time, so a tsconfig that is not on
 # disk yet never lands in node_modules and `extends` fails to resolve. They are

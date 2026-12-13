@@ -60,6 +60,10 @@
   - changed-files:
       - any-glob-to-any-file: 'packages/strapi-plugin-ferry/**'
 
+'pkg: phrasebook':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/strapi-plugin-phrasebook/**'
+
 'pkg: tooling':
   - changed-files:
       - any-glob-to-any-file:
