@@ -41,6 +41,7 @@ jobs:
               ['strapi-plugin-ferry', 'pkg: ferry'],
               ['strapi-plugin-phrasebook', 'pkg: phrasebook'],
               ['strapi-plugin-signpost', 'pkg: signpost'],
+              ['strapi-plugin-sidecar', 'pkg: sidecar'],
               ['better-blocks-react-renderer', 'pkg: better-blocks-react'],
               ['better-blocks-astro-renderer', 'pkg: better-blocks-astro'],
               ['better-blocks-vue-renderer', 'pkg: better-blocks-vue'],
