@@ -64,6 +64,22 @@ const config = ({
     resolve: '../../packages/strapi-plugin-ferry',
   },
   /**
+   * Phrasebook translates a document into another locale. It sends text to
+   * whichever provider is named in `.env`, and to nobody until one is - without
+   * it the panel only says what is missing. Same `resolve` reason as above.
+   */
+  phrasebook: {
+    enabled: true,
+    resolve: '../../packages/strapi-plugin-phrasebook',
+    config: {
+      provider: env('PHRASEBOOK_PROVIDER') || undefined,
+      apiKey: env('PHRASEBOOK_API_KEY') || undefined,
+      model: env('PHRASEBOOK_MODEL') || undefined,
+      baseUrl: env('PHRASEBOOK_BASE_URL') || undefined,
+      glossary: ['Strapi', 'Better Blocks', 'Chartkit'],
+    },
+  },
+  /**
    * Mux Video Uploader - enables the "Mux" source button in the Better Blocks
    * video block, which lists and searches Mux assets through this plugin's
    * admin API. Credentials come from a Mux **Access Token** (Mux dashboard →

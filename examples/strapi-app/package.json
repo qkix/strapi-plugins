@@ -23,6 +23,7 @@
     "@qkix/strapi-plugin-blueprint": "workspace:*",
     "@qkix/strapi-plugin-chartkit": "workspace:*",
     "@qkix/strapi-plugin-ferry": "workspace:*",
+    "@qkix/strapi-plugin-phrasebook": "workspace:*",
     "@qkix/strapi-plugin-greenlight": "workspace:*",
     "@qkix/strapi-plugin-rewind": "workspace:*",
     "@strapi/plugin-cloud": "5.59.0",

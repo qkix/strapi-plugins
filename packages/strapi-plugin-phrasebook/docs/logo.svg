@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Phrasebook">
+  <rect width="512" height="512" rx="112" fill="#4945ff" />
+
+  <!--
+    An open book, the same lines on both pages: the original on the left, the
+    translation on the right. The right page is amber, because amber marks the
+    part that matters in every mark of this family.
+
+    Symmetric about x 256. Each page spans 160 wide and 240 tall, with the
+    lines set to equal lengths on both sides: nothing gained, nothing lost.
+  -->
+  <path d="M240 156 L88 128 V356 L240 384 Z" fill="#ffffff" />
+  <path d="M272 156 L424 128 V356 L272 384 Z" fill="#f0a500" />
+  <g fill="none" stroke="#4945ff" stroke-width="18" stroke-linecap="round">
+    <path d="M122 190 L206 205.500" />
+    <path d="M122 238 L206 253.500" />
+    <path d="M122 286 L172 295.200" />
+    <path d="M306 205.500 L390 190" />
+    <path d="M306 253.500 L390 238" />
+    <path d="M306 301.500 L356 292.300" />
+  </g>
+</svg>

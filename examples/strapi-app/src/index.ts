@@ -103,6 +103,12 @@ export default {
     const articleCount = await strapi.db.query('api::article.article').count();
     if (articleCount > 0) return;
 
+    // A second language, so Phrasebook has something to translate into.
+    await strapi
+      .plugin('i18n')
+      .service('locales')
+      .create({ code: 'pl', name: 'Polish (pl)' });
+
     const uploadService = strapi.plugin('upload').service('upload');
 
     // Upload a single asset from src/ to the Media Library and return it.
