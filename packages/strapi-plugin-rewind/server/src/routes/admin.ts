@@ -1,6 +1,7 @@
 /**
- * Read and restore are separate permissions on purpose: a reviewer should be
- * able to see what changed without being able to undo someone else's work.
+ * Any signed-in admin may call these. What they get is decided per document by
+ * the access service, because a version is exactly as private as the document it
+ * is a copy of: reading needs read, restoring and pinning need update.
  */
 export default {
   type: 'admin',

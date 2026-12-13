@@ -2,11 +2,8 @@ import type { Core } from '@strapi/strapi';
 import { errors, z } from '@strapi/utils';
 
 import type accessService from './services/access';
-import type { Target } from './services/access';
 import type diffService from './services/diff';
-import type { FieldChange } from './services/diff';
 import type restoreService from './services/restore';
-import { FIELDS_TO_IGNORE } from './services/serializer';
 import { VERSION_UID } from './services/snapshot';
 
 /**
@@ -57,19 +54,6 @@ export const registerMcpTools = (strapi: Core.Strapi, trackedTypes: string[]) =>
     })),
   });
 
-  /**
-   * A version, if its document may be read.
-   *
-   * "Not yours" and "not there" get the same answer: ids are sequential, and
-   * telling them apart would let a client count another team's edits.
-   */
-  const readableVersion = async (id: number, userAbility: any) => {
-    const version = await strapi.db.query(VERSION_UID).findOne({ where: { id } });
-    const read = version && (await access().check(version as Target, 'read', userAbility));
-    if (!read?.allowed) throw new errors.NotFoundError(`There is no version ${id} you can read.`);
-    return { version, read };
-  };
-
   mcp.registerTool({
     name: 'rewind_list_versions',
     title: 'Rewind: list versions',
@@ -113,33 +97,16 @@ export const registerMcpTools = (strapi: Core.Strapi, trackedTypes: string[]) =>
       },
   });
 
-  /** The label is the entry's title, so it is hidden along with any field. */
-  const summarise = async (rows: any[], userAbility: any) => {
-    const showsLabel = new Map<string | null, boolean>();
-    for (const row of rows) {
-      if (showsLabel.has(row.locale)) continue;
-      const read = await access().check(row, 'read', userAbility);
-      showsLabel.set(row.locale, read.forbiddenFields(fieldsOf(row.contentType)).length === 0);
-    }
-    return rows.map((row) => ({
+  const summarise = async (rows: any[], userAbility: any) =>
+    (await access().withoutPrivateTitles(rows, userAbility)).map((row) => ({
       id: row.id,
       locale: row.locale ?? null,
       origin: row.origin,
-      label: showsLabel.get(row.locale) ? (row.label ?? null) : null,
+      label: row.label ?? null,
       pinned: Boolean(row.pinned),
       userId: row.userId ?? null,
       createdAt: isoDate(row.createdAt),
     }));
-  };
-
-  /** The fields an editor sees, without the ones Strapi keeps for itself. */
-  const fieldsOf = (uid: string): string[] =>
-    Object.entries((strapi.getModel(uid as never) as any).attributes)
-      .filter(
-        ([name, attribute]: [string, any]) =>
-          !FIELDS_TO_IGNORE.includes(name) && attribute.type !== 'password'
-      )
-      .map(([name]) => name);
 
   mcp.registerTool({
     name: 'rewind_compare_versions',
@@ -165,31 +132,20 @@ export const registerMcpTools = (strapi: Core.Strapi, trackedTypes: string[]) =>
     createHandler:
       (_strapi: Core.Strapi, { userAbility }: any) =>
       async ({ args }: any) => {
-        const { read } = await readableVersion(args.version, userAbility);
-        if (args.against !== undefined) await readableVersion(args.against, userAbility);
+        const { read } = await access().readableVersion(args.version, userAbility);
+        if (args.against !== undefined) await access().readableVersion(args.against, userAbility);
 
         const result = await diff().between(args.version, args.against);
-        const forbidden = read.forbiddenFields(result.changes.map((change) => change.field));
-        const visible = result.changes.filter((change) => !forbidden.includes(change.field));
+        const visible = access().visibleChanges(result.changes, read, userAbility);
 
         return respond({
           from: result.from?.id ?? null,
           to: result.to.id,
           identical: result.identical,
-          changes: visible.map((change) => withoutPrivateLabels(change, userAbility)),
+          changes: visible as unknown as Record<string, unknown>[],
           hiddenChanges: result.changes.length - visible.length,
         });
       },
-  });
-
-  const withoutPrivateLabels = (change: FieldChange, userAbility: any): FieldChange => ({
-    ...change,
-    ...(change.linked && {
-      linked: access().withoutPrivateLabels(change.linked, userAbility),
-    }),
-    ...(change.unlinked && {
-      unlinked: access().withoutPrivateLabels(change.unlinked, userAbility),
-    }),
   });
 
   mcp.registerTool({
@@ -222,32 +178,16 @@ export const registerMcpTools = (strapi: Core.Strapi, trackedTypes: string[]) =>
     createHandler:
       (_strapi: Core.Strapi, { userAbility, user }: any) =>
       async ({ args }: any) => {
-        const { version } = await readableVersion(args.version, userAbility);
+        const { version } = await access().readableVersion(args.version, userAbility);
         const uid: string = version.contentType;
-        const update = await access().check(version, 'update', userAbility);
-
-        if (!update.exists) {
+        if (!(await access().check(version, 'update', userAbility)).exists) {
           throw new errors.ApplicationError(
             'The document, or its version in this locale, has been deleted. It can only be restored by hand.'
           );
         }
-        if (!update.allowed) throw new errors.ForbiddenError('You may not edit this document.');
 
         const preview = await restore().preview(args.version);
-        const skipped = [...preview.unsupportedFields, ...preview.fieldsDropped];
-        const relations = Object.keys(version.relations ?? {}).filter(
-          (name) => !skipped.includes(name)
-        );
-        const fields = [...new Set([...preview.fieldsToRestore, ...relations])];
-
-        // All or nothing. Leaving out the fields somebody may not edit would
-        // produce a document that never existed, and call it restored.
-        const forbidden = update.forbiddenFields(fields);
-        if (forbidden.length > 0) {
-          throw new errors.ForbiddenError(
-            `This version contains fields you may not edit: ${forbidden.join(', ')}.`
-          );
-        }
+        const fields = await access().restorableFields(version, preview, userAbility);
 
         const { warnings } = args.dryRun
           ? { warnings: [] as string[] }

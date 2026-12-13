@@ -231,8 +231,14 @@ const PanelContent = ({
         `/${PLUGIN_ID}/versions/${version.id}/preview`
       );
       setPending({ version, preview: data.data });
-    } catch {
-      setError('Could not work out what restoring this version would change.');
+    } catch (cause) {
+      // "You may not edit: notes" helps; a made-up reason would not.
+      const refusal = cause as { status?: number; message?: string };
+      setError(
+        refusal.status === 403 && refusal.message
+          ? refusal.message
+          : 'Could not work out what restoring this version would change.'
+      );
     }
   };
 

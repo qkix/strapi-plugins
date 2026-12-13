@@ -195,6 +195,17 @@ type, since every custom field stores itself as `json`.
 > generic text diff. A ready-made renderer for Better Blocks documents is
 > wanted, and not yet written.
 
+## Who can see and restore what
+
+A version is a copy of a document, so it follows the document's permissions in
+the Content Manager. There is nothing separate to set up:
+
+- **Reading** the history takes permission to read the document. Locales, entries
+  and fields a role may not read are left out.
+- **Restoring and pinning** take permission to update it. A version that contains
+  a field the role may not edit is refused as a whole, and the panel names the
+  field.
+
 ## Pinning a version
 
 Every entry has a pin. A pinned version is never thinned, whatever the retention
