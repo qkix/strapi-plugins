@@ -1,0 +1,34 @@
+{
+  "kind": "collectionType",
+  "collectionName": "signpost_redirects",
+  "info": {
+    "singularName": "redirect",
+    "pluralName": "redirects",
+    "displayName": "Signpost Redirect",
+    "description": "An address that has moved, and where to."
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Managed by strapi-plugin-signpost. Do not edit manually."
+  },
+  "pluginOptions": {
+    "content-manager": { "visible": false },
+    "content-type-builder": { "visible": false },
+    "i18n": { "localized": false }
+  },
+  "indexes": [
+    {
+      "name": "signpost_redirects_source_unique",
+      "columns": ["source_hash"],
+      "type": "unique"
+    }
+  ],
+  "attributes": {
+    "source": { "type": "text", "required": true },
+    "sourceHash": { "type": "string", "required": true },
+    "target": { "type": "text", "required": true },
+    "status": { "type": "integer", "required": true },
+    "enabled": { "type": "boolean", "required": true },
+    "origin": { "type": "string", "required": true }
+  }
+}

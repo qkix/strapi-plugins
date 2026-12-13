@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Signpost">
+  <rect width="512" height="512" rx="112" fill="#4945ff" />
+
+  <!--
+    A post with two arms. The white one points back to where a page used to be,
+    the amber one to where it is now - amber marks the part that matters in
+    every mark of this family.
+
+    The post is centred on x 256. The arms are mirror images, 236 wide and 84
+    tall.
+  -->
+  <rect x="242" y="92" width="28" height="328" rx="14" fill="#ffffff" />
+  <path d="M368 132 H178 L132 174 L178 216 H368 Z" fill="#ffffff" stroke="#4945ff" stroke-width="12" stroke-linejoin="round" />
+  <path d="M144 244 H334 L380 286 L334 328 H144 Z" fill="#f0a500" stroke="#4945ff" stroke-width="12" stroke-linejoin="round" />
+</svg>

@@ -40,6 +40,7 @@ jobs:
               ['strapi-plugin-blueprint', 'pkg: blueprint'],
               ['strapi-plugin-ferry', 'pkg: ferry'],
               ['strapi-plugin-phrasebook', 'pkg: phrasebook'],
+              ['strapi-plugin-signpost', 'pkg: signpost'],
               ['better-blocks-react-renderer', 'pkg: better-blocks-react'],
               ['better-blocks-astro-renderer', 'pkg: better-blocks-astro'],
               ['better-blocks-vue-renderer', 'pkg: better-blocks-vue'],
