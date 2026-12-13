@@ -103,6 +103,14 @@ const config = ({
     },
   },
   /**
+   * Sidecar shows the site next to the editor. It has no settings of its own:
+   * where an entry lives on the site is said once, in `admin.ts`, under `preview`.
+   */
+  sidecar: {
+    enabled: true,
+    resolve: '../../packages/strapi-plugin-sidecar',
+  },
+  /**
    * Mux Video Uploader - enables the "Mux" source button in the Better Blocks
    * video block, which lists and searches Mux assets through this plugin's
    * admin API. Credentials come from a Mux **Access Token** (Mux dashboard →

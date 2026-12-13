@@ -25,6 +25,7 @@ body:
         - '@qkix/strapi-plugin-ferry - import and export'
         - '@qkix/strapi-plugin-phrasebook - translation'
         - '@qkix/strapi-plugin-signpost - redirects'
+        - '@qkix/strapi-plugin-sidecar - preview'
         - '@qkix/better-blocks-core'
         - '@qkix/better-blocks-react-renderer'
         - '@qkix/better-blocks-astro-renderer'

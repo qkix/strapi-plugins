@@ -14,6 +14,19 @@ const config = ({
       salt: env('TRANSFER_TOKEN_SALT'),
     },
   },
+  // Where an entry lives on the site. Strapi's preview and Sidecar both ask this.
+  // Articles are shown by the React example; nothing here shows a Page.
+  preview: {
+    enabled: true,
+    config: {
+      allowedOrigins: [env('PREVIEW_URL', 'http://localhost:5173')],
+      async handler(uid, { documentId, status }) {
+        if (uid !== 'api::article.article') return undefined;
+        const site = env('PREVIEW_URL', 'http://localhost:5173');
+        return `${site}/?article=${documentId}&status=${status}`;
+      },
+    },
+  },
   secrets: {
     encryptionKey: env('ENCRYPTION_KEY'),
   },

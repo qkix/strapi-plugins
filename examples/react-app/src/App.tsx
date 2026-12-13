@@ -188,13 +188,37 @@ const playgroundCss = `
 }
 `;
 
+// The preview in Strapi opens one article, as a draft: `?article=...&status=draft`.
+// This works because the example lets anybody read articles. On a real site,
+// drafts need a secret and a server - see the README of the Sidecar plugin.
+const params = new URLSearchParams(window.location.search);
+const previewed = params.get('article');
+const articlesUrl = previewed
+  ? `/api/articles?status=${params.get('status') === 'draft' ? 'draft' : 'published'}&filters[documentId]=${encodeURIComponent(previewed)}`
+  : '/api/articles?status=published';
+
 function App() {
+  // Goes up when Strapi says that the entry was saved.
+  const [saves, setSaves] = useState(0);
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/articles?status=published')
+    if (!previewed) return;
+    const admin = window.opener ?? window.parent;
+    const listen = ({ source, data }: MessageEvent) => {
+      if (source === admin && data?.type === 'strapiUpdate') {
+        setSaves((count) => count + 1);
+      }
+    };
+    window.addEventListener('message', listen);
+    admin.postMessage({ type: 'previewReady' }, '*');
+    return () => window.removeEventListener('message', listen);
+  }, []);
+
+  useEffect(() => {
+    fetch(articlesUrl)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -219,7 +243,7 @@ function App() {
         setError(err.message);
         setLoading(false);
       });
-  }, []);
+  }, [saves]);
 
   return (
     <div
