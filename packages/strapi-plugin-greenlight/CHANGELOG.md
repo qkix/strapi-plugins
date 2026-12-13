@@ -1,3 +1,17 @@
+## 0.2.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-greenlight:** read a review and ask for one over MCP ([#227](https://github.com/qkix/strapi-plugins/pull/227))
+
+### 🩹 Fixes
+
+- **strapi-plugin-greenlight:** follow content permissions ([#230](https://github.com/qkix/strapi-plugins/pull/230))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.1.9 (2026-11-21)
 
 ### 🩹 Fixes

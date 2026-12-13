@@ -1,3 +1,13 @@
+## 0.2.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-blueprint:** describe the schema over MCP ([#225](https://github.com/qkix/strapi-plugins/pull/225))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.1.6 (2026-11-21)
 
 ### 🩹 Fixes
