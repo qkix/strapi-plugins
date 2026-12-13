@@ -1,6 +1,6 @@
 {
   "name": "@qkix/strapi-plugin-blueprint",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "A diagram of your Strapi v5 content types, components and dynamic zones - rendered as real SVG",
   "strapi": {
     "kind": "plugin",

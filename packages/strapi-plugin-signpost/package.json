@@ -1,6 +1,6 @@
 {
   "name": "@qkix/strapi-plugin-signpost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Redirects for Strapi v5. Change a slug and the old address keeps working, with a list to edit, CSV import and export, and an endpoint your site asks",
   "strapi": {
     "kind": "plugin",

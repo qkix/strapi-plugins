@@ -1,3 +1,17 @@
+## 0.3.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-ferry:** export content over MCP ([#226](https://github.com/qkix/strapi-plugins/pull/226))
+
+### 🩹 Fixes
+
+- **strapi-plugin-ferry:** follow content permissions ([#229](https://github.com/qkix/strapi-plugins/pull/229))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.2.5 (2026-11-21)
 
 ### 🩹 Fixes
