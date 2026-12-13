@@ -26,6 +26,7 @@
     "@qkix/strapi-plugin-phrasebook": "workspace:*",
     "@qkix/strapi-plugin-greenlight": "workspace:*",
     "@qkix/strapi-plugin-rewind": "workspace:*",
+    "@qkix/strapi-plugin-sidecar": "workspace:*",
     "@qkix/strapi-plugin-signpost": "workspace:*",
     "@strapi/plugin-cloud": "5.59.0",
     "@strapi/plugin-users-permissions": "5.59.0",
