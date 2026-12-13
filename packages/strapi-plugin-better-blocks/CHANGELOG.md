@@ -1,3 +1,13 @@
+## 0.27.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-better-blocks:** convert markdown and check documents over MCP ([#216](https://github.com/qkix/strapi-plugins/pull/216))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.26.0 (2026-12-13)
 
 ### 🚀 Features
