@@ -1,3 +1,13 @@
+## 0.6.0 (2026-12-13)
+
+### 🚀 Features
+
+- **strapi-plugin-rewind:** add an activity log ([#220](https://github.com/qkix/strapi-plugins/pull/220))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.5.0 (2026-12-13)
 
 ### 🚀 Features
