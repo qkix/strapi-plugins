@@ -17,8 +17,8 @@ export default {
     /**
      * Whether to version writes that do not come from an editor.
      *
-     * The Content Manager and Strapi's MCP server are always versioned: both act
-     * for an admin user. Everything else is ignored by default. With `true`,
+     * The Content Manager, Strapi's MCP server and Phrasebook are always versioned:
+     * each acts for an admin user. Everything else is ignored by default. With `true`,
      * REST/GraphQL and programmatic writes are versioned too, with `userId` left
      * null.
      *
