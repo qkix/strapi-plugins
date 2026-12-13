@@ -195,6 +195,40 @@ They are separate because they are different risks. An export is a copy; an
 import replaces what is there. A role that may take a copy away has no automatic
 claim on replacing production.
 
+## For AI clients
+
+Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),
+which lets a client such as Claude work on your content as one of your admin
+users. It needs Strapi 5.47 or newer. When it is on, Ferry adds one tool to it:
+
+| Tool           | What it does                                                     |
+| -------------- | ---------------------------------------------------------------- |
+| `ferry_export` | The documents of one content type, as a Ferry file: JSON or CSV. |
+
+```ts
+// config/server.ts
+export default ({ env }) => ({
+  // ...
+  mcp: { enabled: true },
+});
+```
+
+The client signs in with an **admin token**. The tool appears for a token that
+has `ferry.export`. That alone exports nothing: the token also needs to read the
+content type in the Content Manager, and it gets what it could open there.
+
+- Content types the token may not read are not offered, and are refused when
+  asked for by uid. So are the ones in `exclude`.
+- Entries, locales and fields the token may not read are left out. `hiddenFields`
+  names the fields. A filter or a sort on such a field is refused.
+- An answer holds up to 100 documents, 20 unless asked, and fewer when they are
+  large. `total` says how many match and `nextStart` where to go on.
+- With `json`, `archive` is the same file the admin panel downloads. Saved as it
+  is, it can be imported.
+
+There is no import tool, and none is planned. An import replaces content, and
+that stays with a person who has read the dry run.
+
 ## From a script
 
 Both directions are plain admin endpoints, so anything with an admin session can
