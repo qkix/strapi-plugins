@@ -235,6 +235,39 @@ Under _Settings > Roles > Plugins > Signpost_:
 
 Redirects for pages that move need neither. They appear whoever publishes.
 
+## For AI clients
+
+Strapi has a built-in [MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server),
+which lets a client such as Claude work in your project as one of your admin
+users. It needs Strapi 5.47 or newer. When it is on, Signpost adds three tools to it:
+
+| Tool                       | What it does                                                        |
+| -------------------------- | ------------------------------------------------------------------- |
+| `signpost_list_redirects`  | The list, a page at a time, with search and the same filters.       |
+| `signpost_lookup_redirect` | Where a visitor who asks for one path ends up. What your site gets. |
+| `signpost_add_redirect`    | Adds one redirect.                                                  |
+
+```ts
+// config/server.ts
+export default ({ env }) => ({
+  // ...
+  mcp: { enabled: true },
+});
+```
+
+The client signs in with an **admin token**. There is nothing to configure in
+Signpost. The tools follow the two [permissions](#permissions) above: a token
+with _See redirects_ gets the first two, a token with _Change redirects_ gets
+the third. A token with neither is not offered any of them.
+
+A client can do less here than a person in the admin panel:
+
+- Adding goes through the same checks as the dialog. An old address that already
+  has a redirect is refused, and so is one that would send visitors round in
+  circles. The client is told why.
+- There is no tool to change, switch off or delete a redirect, and none to import
+  a file. A redirect a client got wrong is fixed by a person.
+
 ## Limits
 
 - **Exact addresses only.** There are no patterns such as `/blog/*` yet.
