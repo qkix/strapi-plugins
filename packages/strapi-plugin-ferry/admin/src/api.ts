@@ -7,6 +7,8 @@ export interface CatalogueEntry {
   uid: string;
   label: string;
   kind: 'collectionType' | 'singleType';
+  canExport: boolean;
+  canImport: boolean;
 }
 
 export interface FieldPlan {

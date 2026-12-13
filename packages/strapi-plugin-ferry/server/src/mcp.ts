@@ -1,9 +1,10 @@
 import type { Core } from '@strapi/strapi';
-import { errors, z } from '@strapi/utils';
+import { z } from '@strapi/utils';
 
+import type accessService from './services/access';
 import type exportService from './services/export';
 import type schemaService from './services/schema';
-import type { Archive, ExportedDocument, Plan } from './types';
+import type { Archive, ExportedDocument } from './types';
 import { PLUGIN_ID } from './uids';
 
 /**
@@ -22,12 +23,6 @@ const READ = 'plugin::content-manager.explorer.read';
 const DEFAULT_DOCUMENTS = 20;
 const MAX_DOCUMENTS = 100;
 const MAX_CHARACTERS = 400_000;
-
-/** What a role's conditions look at: "is the creator" needs the creator. */
-const CREATOR = {
-  createdBy: { fields: ['id'], populate: { roles: { fields: ['id'] } } },
-  updatedBy: { fields: ['id'] },
-};
 
 const respond = <T extends Record<string, unknown>>(structuredContent: T) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(structuredContent) }],
@@ -74,11 +69,7 @@ export const registerMcpTools = (strapi: Core.Strapi) => {
   const exporter = (): ReturnType<typeof exportService> =>
     strapi.plugin(PLUGIN_ID).service('exporter');
 
-  const checkerFor = (uid: string, userAbility: any) =>
-    strapi
-      .plugin('content-manager')
-      .service('permission-checker')
-      .create({ userAbility, model: uid });
+  const access = (): ReturnType<typeof accessService> => strapi.plugin(PLUGIN_ID).service('access');
 
   /** What Ferry carries, of what this token may read. */
   const exportable = (userAbility: any): string[] =>
@@ -86,32 +77,6 @@ export const registerMcpTools = (strapi: Core.Strapi) => {
       .catalogue()
       .map((type) => type.uid)
       .filter((uid) => userAbility.can(READ, uid));
-
-  /**
-   * The paths a role's field permissions are written in.
-   *
-   * A component is granted leaf by leaf ("seo.metaTitle"), so asking about
-   * "seo" says no even to somebody who may see all of it.
-   */
-  const leafPaths = (attribute: any, path: string, seen: string[] = []): string[] => {
-    const uid = attribute?.type === 'component' ? attribute.component : undefined;
-    const component = uid && !seen.includes(uid) ? (strapi.components as any)[uid] : undefined;
-    if (!component) return [path];
-
-    return Object.entries(component.attributes)
-      .filter(([name]) => name !== 'id')
-      .flatMap(([name, nested]) => leafPaths(nested, `${path}.${name}`, [...seen, uid]));
-  };
-
-  /** Whether any of a field is this token's to read. */
-  const readableField = (plan: Plan, checker: any) => {
-    const attributes: Record<string, unknown> = schema().model(plan.uid)?.attributes ?? {};
-    return (name: string): boolean =>
-      leafPaths(attributes[name], name).some((leaf) => !checker.cannot.read(undefined, leaf));
-  };
-
-  const defaultLocale = async (): Promise<string | undefined> =>
-    (await strapi.plugin('i18n')?.service('locales')?.getDefaultLocale?.()) ?? undefined;
 
   /** As many as fit. One document is always returned, whatever its size. */
   const thatFit = (documents: ExportedDocument[]): ExportedDocument[] => {
@@ -160,57 +125,37 @@ export const registerMcpTools = (strapi: Core.Strapi) => {
       (_strapi: Core.Strapi, { userAbility }: any) =>
       async ({ args }: any) => {
         const uid: string = args.contentType;
-        const checker = checkerFor(uid, userAbility);
-
-        // The same answer for a type that is excluded, missing or not this
-        // token's to read: which of the three it is, is not its business.
-        if (!schema().allowed(uid) || !schema().model(uid) || checker.cannot.read()) {
-          throw new errors.ForbiddenError(`There is no content type ${uid} you can export.`);
-        }
-
-        // Refuses a filter or a sort on a field this token may not read, then
-        // adds the conditions of its role: its own entries, its locales.
-        const asked = {
-          ...(args.filters ? { filters: args.filters } : {}),
-          ...(args.sort ? { sort: args.sort } : {}),
-        };
-        await checker.validateQuery(asked);
-        const permitted = await checker.sanitizedQuery.read(asked);
-
+        const { options, reader, hiddenFields } = await access().forReading(
+          {
+            uid,
+            format: args.format as 'json' | 'csv',
+            status: args.status as 'draft' | 'published',
+            locale: args.locale as string | undefined,
+            documentIds: args.documentIds as string[] | undefined,
+            filters: args.filters as Record<string, unknown> | undefined,
+            sort: args.sort as string | undefined,
+            start: args.start as number,
+            limit: args.limit as number,
+            relations: args.relations as boolean,
+            media: args.media as boolean,
+          },
+          userAbility
+        );
+        // Pages need an order that does not change between two calls.
+        options.sort ??= 'documentId:asc';
         const plan = schema().plan(uid);
-        const locale = plan.localized ? (args.locale ?? (await defaultLocale())) : undefined;
-        const options = {
-          uid,
-          format: args.format,
-          status: args.status,
-          locale,
-          documentIds: args.documentIds,
-          filters: permitted.filters,
-          sort: permitted.sort ?? 'documentId:asc',
-          start: args.start,
-          limit: args.limit,
-          relations: args.relations,
-          media: args.media,
-        };
+        const locale = plan.localized
+          ? (options.locale ?? (await access().defaultLocale()))
+          : undefined;
+        options.locale = locale;
 
         const [read, total] = await Promise.all([
-          exporter().read(options, {
-            populate: CREATOR,
-            sanitize: (raw) => checker.sanitizeOutput(raw),
-          }),
+          exporter().read(options, reader),
           exporter().count(options),
         ]);
 
         const documents = thatFit(read.documents);
         const end = args.start + documents.length;
-        const readable = readableField(plan, checker);
-        const fields = [
-          ...plan.scalars,
-          ...plan.relations,
-          ...plan.components,
-          ...plan.dynamicZones,
-          ...plan.media,
-        ].map((field) => field.name);
 
         const archive: Archive = {
           ferry: 1,
@@ -229,9 +174,9 @@ export const registerMcpTools = (strapi: Core.Strapi) => {
           total,
           nextStart: documents.length > 0 && end < total ? end : null,
           ...(args.format === 'csv'
-            ? { csv: exporter().csv(plan, read.options, documents, readable) }
+            ? { csv: exporter().csv(plan, read.options, documents, reader.readable) }
             : { archive }),
-          hiddenFields: fields.filter((name) => !readable(name)),
+          hiddenFields,
           warnings: exporter().notes(plan, read.options),
         });
       },
