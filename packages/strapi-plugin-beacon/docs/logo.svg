@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Beacon">
+  <rect width="512" height="512" rx="112" fill="#4945ff" />
+
+  <!--
+    A lighthouse. The tower is white and the light is amber - amber marks the
+    part that matters in every mark of this family.
+
+    The tower is centred on x 256. The two beams are mirror images.
+  -->
+  <path d="M218 160 L96 112 V208 Z" fill="#f0a500" stroke="#f0a500" stroke-width="16" stroke-linejoin="round" />
+  <path d="M294 160 L416 112 V208 Z" fill="#f0a500" stroke="#f0a500" stroke-width="16" stroke-linejoin="round" />
+  <path d="M212 124 L256 88 L300 124 Z" fill="#ffffff" stroke="#ffffff" stroke-width="16" stroke-linejoin="round" />
+  <rect x="234" y="138" width="44" height="48" rx="8" fill="#f0a500" />
+  <rect x="200" y="200" width="112" height="24" rx="12" fill="#ffffff" />
+  <path d="M220 244 H292 L316 412 H196 Z" fill="#ffffff" stroke="#ffffff" stroke-width="16" stroke-linejoin="round" />
+  <path d="M213 296 H299 L305 338 H207 Z" fill="#4945ff" opacity="0.45" />
+</svg>

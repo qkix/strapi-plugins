@@ -19,6 +19,7 @@
     "@qkix/better-blocks-core": "workspace:^",
     "@qkix/chartkit-core": "workspace:^",
     "@qkix/chartkit-editor": "workspace:^",
+    "@qkix/strapi-plugin-beacon": "workspace:*",
     "@qkix/strapi-plugin-better-blocks": "workspace:*",
     "@qkix/strapi-plugin-blueprint": "workspace:*",
     "@qkix/strapi-plugin-chartkit": "workspace:*",

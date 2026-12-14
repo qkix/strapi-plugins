@@ -72,6 +72,10 @@
   - changed-files:
       - any-glob-to-any-file: 'packages/strapi-plugin-sidecar/**'
 
+'pkg: beacon':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/strapi-plugin-beacon/**'
+
 'pkg: tooling':
   - changed-files:
       - any-glob-to-any-file:
