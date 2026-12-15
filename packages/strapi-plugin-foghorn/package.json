@@ -1,6 +1,6 @@
 {
   "name": "@qkix/strapi-plugin-foghorn",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "SEO for Strapi v5. See what search engines and social networks will show, and what is missing, while you write",
   "strapi": {
     "kind": "plugin",
