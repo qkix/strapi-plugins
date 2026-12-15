@@ -1,4 +1,4 @@
-import { BeaconPanel } from './components/BeaconPanel';
+import { FoghornPanel } from './components/FoghornPanel';
 import { PLUGIN_ID } from './pluginId';
 
 export default {
@@ -7,7 +7,7 @@ export default {
   },
 
   bootstrap(app: any) {
-    app.getPlugin('content-manager').apis.addEditViewSidePanel([BeaconPanel]);
+    app.getPlugin('content-manager').apis.addEditViewSidePanel([FoghornPanel]);
   },
 };
 

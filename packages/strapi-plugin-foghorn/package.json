@@ -1,12 +1,11 @@
 {
-  "name": "@qkix/strapi-plugin-beacon",
+  "name": "@qkix/strapi-plugin-foghorn",
   "version": "0.0.0",
-  "private": true,
   "description": "SEO for Strapi v5. See what search engines and social networks will show, and what is missing, while you write",
   "strapi": {
     "kind": "plugin",
-    "name": "beacon",
-    "displayName": "Beacon",
+    "name": "foghorn",
+    "displayName": "Foghorn",
     "description": "What search engines and social networks will show, checked while you write"
   },
   "keywords": [
@@ -97,7 +96,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/qkix/strapi-plugins.git",
-    "directory": "packages/strapi-plugin-beacon"
+    "directory": "packages/strapi-plugin-foghorn"
   },
   "bugs": {
     "url": "https://github.com/qkix/strapi-plugins/issues"

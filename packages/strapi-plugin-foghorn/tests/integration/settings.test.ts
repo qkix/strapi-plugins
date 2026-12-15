@@ -16,7 +16,7 @@ let base: string;
 let token: string;
 
 const settings = async (headers: Record<string, string> = {}) => {
-  const response = await fetch(`${base}/beacon/settings`, { headers });
+  const response = await fetch(`${base}/foghorn/settings`, { headers });
   return { status: response.status, body: (await response.json()) as any };
 };
 
@@ -29,7 +29,7 @@ beforeAll(async () => {
       },
     },
     plugins: {
-      beacon: {
+      foghorn: {
         enabled: true,
         resolve: PLUGIN_ROOT,
         config: { site: 'https://www.example.com', addresses: { 'api::page.page': '/{slug}' } },

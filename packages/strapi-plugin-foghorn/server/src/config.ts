@@ -25,7 +25,7 @@ const isWebsite = (value: unknown): boolean => {
 const KNOWN_FIELDS = ['title', 'description', 'image'];
 
 const fail = (message: string): never => {
-  throw new Error(`[beacon] ${message}`);
+  throw new Error(`[foghorn] ${message}`);
 };
 
 export default {

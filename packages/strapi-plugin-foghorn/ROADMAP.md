@@ -1,6 +1,6 @@
-# Beacon roadmap
+# Foghorn roadmap
 
-What would make Beacon better, in rough order of how much it would help.
+What would make Foghorn better, in rough order of how much it would help.
 Nothing here is a promise or a date.
 
 Ideas and disagreement welcome at

@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/qkix/strapi-plugins/main/packages/strapi-plugin-beacon/docs/logo.png" alt="Beacon" width="120" />
+  <img src="https://raw.githubusercontent.com/qkix/strapi-plugins/main/packages/strapi-plugin-foghorn/docs/logo.png" alt="Foghorn" width="120" />
 </p>
 
-<h1 align="center">Beacon for Strapi</h1>
+<h1 align="center">Foghorn for Strapi</h1>
 
 <p align="center">SEO in Strapi v5. <strong>See what search engines and social networks will show, while you write</strong>.</p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@qkix/strapi-plugin-beacon">
-    <img alt="npm version" src="https://img.shields.io/npm/v/@qkix/strapi-plugin-beacon.svg" />
+  <a href="https://www.npmjs.com/package/@qkix/strapi-plugin-foghorn">
+    <img alt="npm version" src="https://img.shields.io/npm/v/@qkix/strapi-plugin-foghorn.svg" />
   </a>
-  <a href="https://www.npmjs.com/package/@qkix/strapi-plugin-beacon">
-    <img alt="npm downloads" src="https://img.shields.io/npm/dm/@qkix/strapi-plugin-beacon.svg" />
+  <a href="https://www.npmjs.com/package/@qkix/strapi-plugin-foghorn">
+    <img alt="npm downloads" src="https://img.shields.io/npm/dm/@qkix/strapi-plugin-foghorn.svg" />
   </a>
   <a href="https://github.com/qkix/strapi-plugins/blob/main/LICENSE">
-    <img alt="license" src="https://img.shields.io/npm/l/@qkix/strapi-plugin-beacon.svg" />
+    <img alt="license" src="https://img.shields.io/npm/l/@qkix/strapi-plugin-foghorn.svg" />
   </a>
   <a href="https://buymeacoffee.com/qkix">
     <img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" />
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/qkix/strapi-plugins/main/packages/strapi-plugin-beacon/docs/beacon.png" alt="The preview of an article as a search result and as a shared link, with a list of things to improve next to the form" width="900" />
+  <img src="https://raw.githubusercontent.com/qkix/strapi-plugins/main/packages/strapi-plugin-foghorn/docs/foghorn.png" alt="The preview of an article as a search result and as a shared link, with a list of things to improve next to the form" width="900" />
 </p>
 
 - A panel next to the form lists what is missing or wrong. It changes as you type,
@@ -33,19 +33,19 @@
 - The page is shown as a search result and as a shared link.
 - It works with the `shared.seo` component that your project may already have.
 
-Beacon gives advice. It never blocks saving or publishing, and it gives no score:
+Foghorn gives advice. It never blocks saving or publishing, and it gives no score:
 nobody outside the search engines knows one.
 
 ## Install
 
 ```bash
-npm install @qkix/strapi-plugin-beacon
+npm install @qkix/strapi-plugin-foghorn
 ```
 
 ```ts
 // config/plugins.ts
 export default {
-  beacon: {
+  foghorn: {
     enabled: true,
     config: {
       site: 'https://www.example.com',
@@ -61,7 +61,7 @@ somewhere to keep a title and a description for search engines.
 
 ### In a component
 
-Beacon recognises a component by its fields, `metaTitle` and `metaDescription`,
+Foghorn recognises a component by its fields, `metaTitle` and `metaDescription`,
 whatever the component is called. It may be on the content type itself or inside a
 dynamic zone. If the project has none, this is enough to start with:
 
@@ -82,7 +82,7 @@ dynamic zone. If the project has none, this is enough to start with:
 
 Then add it to a content type as a single component, not a repeatable one.
 
-| Field                              | What Beacon does with it                                           |
+| Field                              | What Foghorn does with it                                          |
 | ---------------------------------- | ------------------------------------------------------------------ |
 | `metaTitle`, `metaDescription`     | Required. Checks and shows them.                                   |
 | `metaImage`                        | The image of a shared link.                                        |
@@ -118,7 +118,7 @@ config: {
 Search engines do not publish limits for length. These are the places where
 results are cut off today.
 
-An image without alternative text can be right, when it is only decoration. Beacon
+An image without alternative text can be right, when it is only decoration. Foghorn
 cannot tell, so it lists them and leaves the decision to you.
 
 ## Settings
@@ -139,22 +139,22 @@ language being edited.
 
 `@strapi/plugin-seo`, `@strapi-community/plugin-seo` and
 `@notum-cz/strapi-plugin-seo` keep their data in the `shared.seo` component, which
-belongs to your project and not to them. Remove the plugin, install Beacon, and
+belongs to your project and not to them. Remove the plugin, install Foghorn, and
 leave the component where it is. There is nothing to migrate.
 
 ## Who can see it
 
-Anybody who may open the entry. Beacon reads the form in the browser and asks the
+Anybody who may open the entry. Foghorn reads the form in the browser and asks the
 server only for the settings above, so it shows nobody a field that their role
 hides. A hidden title or description is left out of the checks.
 
-Nothing is sent anywhere. Beacon calls no outside service.
+Nothing is sent anywhere. Foghorn calls no outside service.
 
 ## Limits
 
 - **Your site still has to use the fields.** Strapi stores the title and
   description, and the site puts them in the page.
-- **Beacon sees the entry, not the finished page.** Headings and images that a
+- **Foghorn sees the entry, not the finished page.** Headings and images that a
   template of your site adds are unknown to it, and so are related entries.
 - **Custom blocks** added to Better Blocks are searched for nested blocks, but
   fields of their own are not understood.
@@ -168,7 +168,7 @@ Strapi 5, Node 20 to 26.
 ## Roadmap
 
 What is worth building next, and what is not planned:
-[ROADMAP.md](https://github.com/qkix/strapi-plugins/blob/main/packages/strapi-plugin-beacon/ROADMAP.md).
+[ROADMAP.md](https://github.com/qkix/strapi-plugins/blob/main/packages/strapi-plugin-foghorn/ROADMAP.md).
 
 ## License
 

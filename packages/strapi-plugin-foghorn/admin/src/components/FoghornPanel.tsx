@@ -31,7 +31,7 @@ interface Entry {
 /** Whether the role may see or change a field, asked the way the form itself asks. */
 const usePermissions = ({ schema, components, isNew }: Entry) => {
   const { canUserAction, canReadFields, canCreateFields, canUpdateFields } = useDocumentRBAC(
-    'BeaconPanel',
+    'FoghornPanel',
     (rbac) => rbac
   );
 
@@ -57,9 +57,9 @@ const PanelContent = ({ entry, settings }: { entry: Entry; settings: Settings })
   const { uid, schema, components, mainField } = entry;
   const [isOpen, setIsOpen] = React.useState(false);
   const [{ query }] = useQueryParams<{ plugins?: { i18n?: { locale?: string } } }>();
-  const values = useForm('BeaconPanel', (form) => form.values) as Data;
-  const onChange = useForm('BeaconPanel', (form) => form.onChange);
-  const isDisabled = useForm('BeaconPanel', (form) => form.disabled);
+  const values = useForm('FoghornPanel', (form) => form.values) as Data;
+  const onChange = useForm('FoghornPanel', (form) => form.onChange);
+  const isDisabled = useForm('FoghornPanel', (form) => form.disabled);
   const { canRead, canEdit } = usePermissions(entry);
 
   // Long texts take a moment to read, and typing must not wait for that.
@@ -125,11 +125,11 @@ const PanelContent = ({ entry, settings }: { entry: Entry; settings: Settings })
  * Strapi calls this as a component, which is why it may use hooks and still
  * answer null: a content type without SEO fields has no panel.
  */
-export const BeaconPanel = () => {
+export const FoghornPanel = () => {
   const settings = useSettings();
   const { model, contentType, components, layout, id, isSingleType } = useContentManagerContext();
   const schema = contentType as unknown as Schema | undefined;
-  const hasSeo = useForm('BeaconPanel', ({ values }) =>
+  const hasSeo = useForm('FoghornPanel', ({ values }) =>
     Boolean(
       schema &&
       settings &&

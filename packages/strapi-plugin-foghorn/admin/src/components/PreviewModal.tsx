@@ -138,7 +138,7 @@ export const PreviewModal = ({
                   Nowhere. The page asks search engines not to show it (noindex).
                 </Typography>
               ) : (
-                <Result data-testid="beacon-search">
+                <Result data-testid="foghorn-search">
                   <div style={{ color: '#202124' }}>{settings.siteName || host}</div>
                   <div style={{ fontSize: 12, lineHeight: '18px' }}>
                     {[`${page?.protocol ?? 'https:'}//${host}`, ...steps].join(' › ')}
@@ -155,7 +155,7 @@ export const PreviewModal = ({
               <Typography variant="delta" tag="h3">
                 When shared
               </Typography>
-              <Shared data-testid="beacon-shared">
+              <Shared data-testid="foghorn-shared">
                 {image ? (
                   <SharedImage src={fileAddress(image.url)} alt="" />
                 ) : (

@@ -6,7 +6,7 @@ import type { Core } from '@strapi/strapi';
  */
 const settings = ({ strapi }: { strapi: Core.Strapi }) => ({
   find(ctx: any) {
-    const read = (key: string) => strapi.config.get(`plugin::beacon.${key}`);
+    const read = (key: string) => strapi.config.get(`plugin::foghorn.${key}`);
     ctx.body = {
       data: {
         site: read('site'),

@@ -109,9 +109,9 @@ importers:
       '@qkix/chartkit-editor':
         specifier: workspace:^
         version: link:../../packages/chartkit-editor
-      '@qkix/strapi-plugin-beacon':
+      '@qkix/strapi-plugin-foghorn':
         specifier: workspace:*
-        version: link:../../packages/strapi-plugin-beacon
+        version: link:../../packages/strapi-plugin-foghorn
       '@qkix/strapi-plugin-better-blocks':
         specifier: workspace:*
         version: link:../../packages/strapi-plugin-better-blocks
@@ -646,7 +646,7 @@ importers:
         specifier: ^3.3.13
         version: 3.3.13(typescript@6.0.3)
 
-  packages/strapi-plugin-beacon:
+  packages/strapi-plugin-foghorn:
     dependencies:
       '@strapi/admin':
         specifier: ^5.0.0

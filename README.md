@@ -53,7 +53,7 @@ and your site gets an endpoint to ask.
 **[Sidecar](./packages/strapi-plugin-sidecar)** - preview. The real page of your site next to the
 form, as a draft, refreshed on every save, at the width of a phone, a tablet or a computer.
 
-**[Beacon](./packages/strapi-plugin-beacon)** - SEO. What search engines and social networks will show,
+**[Foghorn](./packages/strapi-plugin-foghorn)** - SEO. What search engines and social networks will show,
 and what is missing, while you write. It reads Better Blocks, components and dynamic zones, and
 works with the SEO component your project already has.
 
@@ -83,7 +83,7 @@ than either one knowing the other's internals.
 | [`@qkix/strapi-plugin-phrasebook`](./packages/strapi-plugin-phrasebook)         | Strapi v5 plugin - translate a document with your own provider, reviewed side by side before it is saved as a draft.                      |
 | [`@qkix/strapi-plugin-signpost`](./packages/strapi-plugin-signpost)             | Strapi v5 plugin - redirects that follow a changed slug, with a list, CSV import and export, and an endpoint for your site.               |
 | [`@qkix/strapi-plugin-sidecar`](./packages/strapi-plugin-sidecar)               | Strapi v5 plugin - your site next to the editor, showing the draft and refreshed on every save.                                           |
-| [`@qkix/strapi-plugin-beacon`](./packages/strapi-plugin-beacon)                 | Strapi v5 plugin - SEO checks and previews while you write, across Better Blocks, components and dynamic zones.                           |
+| [`@qkix/strapi-plugin-foghorn`](./packages/strapi-plugin-foghorn)               | Strapi v5 plugin - SEO checks and previews while you write, across Better Blocks, components and dynamic zones.                           |
 
 The renderers re-export the document types, so consumers keep importing
 `BlocksContent` from whichever renderer they already use - for reading content,

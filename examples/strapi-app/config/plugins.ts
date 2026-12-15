@@ -111,13 +111,13 @@ const config = ({
     resolve: '../../packages/strapi-plugin-sidecar',
   },
   /**
-   * Beacon checks what search engines and social networks will show. It finds the
+   * Foghorn checks what search engines and social networks will show. It finds the
    * `shared.seo` component by itself; this only says what address to show in the
    * preview. Same `resolve` reason as above.
    */
-  beacon: {
+  foghorn: {
     enabled: true,
-    resolve: '../../packages/strapi-plugin-beacon',
+    resolve: '../../packages/strapi-plugin-foghorn',
     config: {
       site: 'https://www.example.com',
       siteName: 'Example',

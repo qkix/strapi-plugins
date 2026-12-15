@@ -113,7 +113,7 @@ const fromFields = (fields: SeoFields, values: Data): Seo => {
 /**
  * Where this content type keeps its SEO, in the order a developer would expect:
  * what the configuration says, the component on the entry, one inside a dynamic
- * zone. Null when it has none, and then Beacon stays out of the way.
+ * zone. Null when it has none, and then Foghorn stays out of the way.
  */
 export const findSeo = (
   values: Data,
