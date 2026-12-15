@@ -1,10 +1,26 @@
 {
   "collectionName": "components_shared_seos",
-  "info": { "displayName": "Seo", "icon": "search" },
+  "info": {
+    "displayName": "Seo",
+    "icon": "search"
+  },
   "options": {},
   "attributes": {
-    "metaTitle": { "type": "string", "required": true },
-    "metaDescription": { "type": "text" },
+    "metaTitle": {
+      "type": "string",
+      "required": true
+    },
+    "metaDescription": {
+      "type": "text"
+    },
+    "metaImage": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": ["images"]
+    },
+    "metaRobots": {
+      "type": "string"
+    },
     "canonical": {
       "type": "component",
       "component": "shared.link",

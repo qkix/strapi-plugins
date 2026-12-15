@@ -42,6 +42,7 @@ jobs:
               ['strapi-plugin-phrasebook', 'pkg: phrasebook'],
               ['strapi-plugin-signpost', 'pkg: signpost'],
               ['strapi-plugin-sidecar', 'pkg: sidecar'],
+              ['strapi-plugin-foghorn', 'pkg: foghorn'],
               ['better-blocks-react-renderer', 'pkg: better-blocks-react'],
               ['better-blocks-astro-renderer', 'pkg: better-blocks-astro'],
               ['better-blocks-vue-renderer', 'pkg: better-blocks-vue'],

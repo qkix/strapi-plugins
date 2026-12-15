@@ -72,6 +72,10 @@
   - changed-files:
       - any-glob-to-any-file: 'packages/strapi-plugin-sidecar/**'
 
+'pkg: foghorn':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/strapi-plugin-foghorn/**'
+
 'pkg: tooling':
   - changed-files:
       - any-glob-to-any-file:

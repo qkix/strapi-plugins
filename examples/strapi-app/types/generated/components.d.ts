@@ -34,6 +34,8 @@ export interface SharedSeo extends Struct.ComponentSchema {
   attributes: {
     canonical: Schema.Attribute.Component<'shared.link', false>;
     metaDescription: Schema.Attribute.Text;
+    metaImage: Schema.Attribute.Media<'images'>;
+    metaRobots: Schema.Attribute.String;
     metaTitle: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }

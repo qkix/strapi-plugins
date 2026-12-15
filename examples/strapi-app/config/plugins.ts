@@ -111,6 +111,20 @@ const config = ({
     resolve: '../../packages/strapi-plugin-sidecar',
   },
   /**
+   * Foghorn checks what search engines and social networks will show. It finds the
+   * `shared.seo` component by itself; this only says what address to show in the
+   * preview. Same `resolve` reason as above.
+   */
+  foghorn: {
+    enabled: true,
+    resolve: '../../packages/strapi-plugin-foghorn',
+    config: {
+      site: 'https://www.example.com',
+      siteName: 'Example',
+      addresses: { 'api::page.page': '/{slug}' },
+    },
+  },
+  /**
    * Mux Video Uploader - enables the "Mux" source button in the Better Blocks
    * video block, which lists and searches Mux assets through this plugin's
    * admin API. Credentials come from a Mux **Access Token** (Mux dashboard →
