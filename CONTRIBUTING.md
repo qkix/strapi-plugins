@@ -163,6 +163,28 @@ manual and defaults to a dry run. A `feat` is a minor and a `fix` is a patch,
 at 0.x the same as anywhere else - but a **breaking change goes to 1.0.0**, so
 pass an explicit version to the workflow to keep a pre-1.0 package in 0.x.
 
+### Publishing to npm
+
+`Release - publish` has no npm token. It uses
+[trusted publishing](https://docs.npmjs.com/trusted-publishers): npm accepts an
+upload because it comes from this repository's `release-publish.yml`. That trust
+is set per package, by a maintainer, with npm 11.15 or newer:
+
+```bash
+npm trust github @qkix/<package> --repo qkix/strapi-plugins \
+  --file release-publish.yml --allow-publish
+```
+
+- **The first publish has to follow within 2 days**, or npm expires the entry
+  and it has to be deleted and created again. Set it up right before a release.
+- **A new package has to exist on npm first**, so its first version is published
+  by hand.
+- **Renaming the workflow file breaks publishing** for every package.
+
+If an upload fails after the tags were pushed, fix the cause and run
+`Release - publish` by hand with `dry_run` off: it publishes every version that
+has a tag but is not on npm.
+
 ## Reporting bugs
 
 Use the
