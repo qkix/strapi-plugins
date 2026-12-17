@@ -112,6 +112,7 @@
 - **Undo / Redo** &mdash; Toolbar buttons wired to Slate's built-in history
 - **Remove Formatting** &mdash; One-click button to strip all marks from selected text
 - **Link Targets** &mdash; Link to an absolute URL (`https://…`, `mailto:…`), a path on your site (`/page`), or a section of the same page (`#form`)
+- **Automatic Links** &mdash; Type or paste an address that starts with `http://` or `https://`; a typed address becomes a link when you type a space after it, and a pasted one at once
 - **Link Decorators** &mdash; "Open in new tab" option with `target="_blank"` and `rel="noopener noreferrer"`
 - **Word & Character Count** &mdash; Live counter displayed at the bottom of the editor
 - **Line Height** &mdash; Per-block line spacing control (1, 1.15, 1.5, 2, 2.5, 3)

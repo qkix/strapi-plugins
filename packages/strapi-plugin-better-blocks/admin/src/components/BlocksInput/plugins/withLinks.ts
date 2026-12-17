@@ -3,8 +3,9 @@ import {
   Path,
   Transforms,
   Range,
-  Point,
   Editor,
+  Node,
+  Text,
   type NodeEntry,
   type BaseElement,
   type Operation,
@@ -57,41 +58,49 @@ const withLinks = (editor: BaseEditor) => {
     apply(operation);
   };
 
-  // Handle automatic link creation when pasting URLs
+  // Turn an address into a link once the writer types a space after it.
+  // Only the text node under the cursor counts: offsets found in the whole
+  // block would point past the end of that node (issue 234).
   linkEditor.insertText = (text) => {
     const { selection } = linkEditor;
+    const insideLink = Editor.above(linkEditor, {
+      match: (n) => 'type' in n && n.type === 'link',
+    });
 
-    if (selection && Range.isCollapsed(selection)) {
+    if (
+      selection &&
+      Range.isCollapsed(selection) &&
+      !insideLink &&
+      /^\s+$/.test(text)
+    ) {
       const { anchor } = selection;
-      const block = Editor.above(linkEditor, {
-        match: (n) => 'type' in n && !Editor.isEditor(n) && n.type !== 'link',
-      });
-      const path = block ? block[1] : [];
-      const start = Editor.start(linkEditor, path);
-      const range = { anchor, focus: start };
-      const beforeText = Editor.string(linkEditor, range);
-
-      // Check for space before cursor
-      const beforeTextTrimmed = beforeText.trim();
-
-      // Regular expressions for URL detection
-      const urlRegex = /https?:\/\/\S+$/;
-      const match = beforeTextTrimmed.match(urlRegex);
+      const leaf = Node.get(linkEditor, anchor.path);
+      const beforeText = Text.isText(leaf)
+        ? leaf.text.slice(0, anchor.offset)
+        : '';
+      const match = beforeText.match(/https?:\/\/\S+$/);
 
       if (match) {
         const url = match[0];
-        const urlStart = beforeText.lastIndexOf(url);
-        const urlEnd = urlStart + url.length;
-        const urlRange = {
-          anchor: { path: anchor.path, offset: urlStart },
-          focus: { path: anchor.path, offset: urlEnd },
-        };
+        Transforms.select(linkEditor, {
+          anchor: { path: anchor.path, offset: anchor.offset - url.length },
+          focus: anchor,
+        });
 
-        Transforms.select(linkEditor, urlRange);
-
-        linkEditor.shouldSaveLinkPath = true;
+        // Linking while typing must not open the popover and take the cursor.
+        linkEditor.shouldSaveLinkPath = false;
         insertLink(linkEditor, { url });
-        return;
+        linkEditor.shouldSaveLinkPath = true;
+
+        const link = Editor.above(linkEditor, {
+          match: (n) => 'type' in n && n.type === 'link',
+        });
+        if (link) {
+          Transforms.select(
+            linkEditor,
+            Editor.start(linkEditor, Path.next(link[1]))
+          );
+        }
       }
     }
 
