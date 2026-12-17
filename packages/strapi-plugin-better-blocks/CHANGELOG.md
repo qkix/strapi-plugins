@@ -1,3 +1,13 @@
+## 0.27.1 (2026-12-17)
+
+### 🩹 Fixes
+
+- **strapi-plugin-better-blocks:** stop crashing when typing after a link ([#235](https://github.com/qkix/strapi-plugins/pull/235))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.27.0 (2026-12-13)
 
 ### 🚀 Features
