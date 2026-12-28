@@ -16,6 +16,7 @@ import { Upload } from '@strapi/icons';
 import { ReportView } from './ReportView';
 import { DEFAULT_IMPORT, routes } from '../api';
 import type { CatalogueEntry, ImportRequest, Report, Status } from '../api';
+import { useT } from '../utils/translations';
 
 interface Props {
   contentTypes: CatalogueEntry[];
@@ -31,6 +32,7 @@ interface Props {
  */
 export const ImportPanel = ({ contentTypes }: Props) => {
   const { post } = useFetchClient();
+  const t = useT();
 
   const [uid, setUid] = React.useState<string>(contentTypes[0]?.uid ?? '');
   const [options, setOptions] = React.useState(DEFAULT_IMPORT);
@@ -63,7 +65,9 @@ export const ImportPanel = ({ contentTypes }: Props) => {
       const { data } = await post<Report>(apply ? routes.apply : routes.preview, form);
       setReport(data);
     } catch (caught: any) {
-      setError(caught?.response?.data?.error?.message ?? 'The file could not be read.');
+      setError(
+        caught?.response?.data?.error?.message ?? t('import.error', 'The file could not be read.')
+      );
       setReport(null);
     } finally {
       setBusy(false);
@@ -72,10 +76,10 @@ export const ImportPanel = ({ contentTypes }: Props) => {
 
   return (
     <Flex direction="column" gap={4} alignItems="stretch">
-      <Typography variant="delta">Import</Typography>
+      <Typography variant="delta">{t('import.heading', 'Import')}</Typography>
 
       <Field.Root name="import-uid">
-        <Field.Label>Content type</Field.Label>
+        <Field.Label>{t('field.contentType', 'Content type')}</Field.Label>
         <SingleSelect
           value={uid}
           onChange={(value: string | number) => {
@@ -92,13 +96,13 @@ export const ImportPanel = ({ contentTypes }: Props) => {
       </Field.Root>
 
       <Field.Root name="import-file">
-        <Field.Label>File</Field.Label>
+        <Field.Label>{t('import.file.label', 'File')}</Field.Label>
         <Flex gap={2} alignItems="center">
           <Button variant="secondary" onClick={() => input.current?.click()}>
-            Choose a file
+            {t('import.file.choose', 'Choose a file')}
           </Button>
           <Typography variant="pi" textColor={file ? 'neutral800' : 'neutral500'}>
-            {file ? file.name : 'JSON or CSV'}
+            {file ? file.name : t('import.file.placeholder', 'JSON or CSV')}
           </Typography>
         </Flex>
         <input
@@ -116,43 +120,55 @@ export const ImportPanel = ({ contentTypes }: Props) => {
       <Flex gap={4} wrap="wrap" alignItems="flex-end">
         <Box minWidth="200px">
           <Field.Root name="import-existing">
-            <Field.Label>When it is already there</Field.Label>
+            <Field.Label>{t('import.existing.label', 'When it is already there')}</Field.Label>
             <SingleSelect
               value={options.onExisting}
               onChange={(value: string | number) =>
                 update({ onExisting: value === 'skip' ? 'skip' : 'update' })
               }
             >
-              <SingleSelectOption value="update">Update it</SingleSelectOption>
-              <SingleSelectOption value="skip">Leave it alone</SingleSelectOption>
+              <SingleSelectOption value="update">
+                {t('import.existing.update', 'Update it')}
+              </SingleSelectOption>
+              <SingleSelectOption value="skip">
+                {t('import.existing.skip', 'Leave it alone')}
+              </SingleSelectOption>
             </SingleSelect>
           </Field.Root>
         </Box>
 
         <Box minWidth="240px">
           <Field.Root name="import-missing">
-            <Field.Label>When a relation points at nothing</Field.Label>
+            <Field.Label>
+              {t('import.missing.label', 'When a relation points at nothing')}
+            </Field.Label>
             <SingleSelect
               value={options.onMissingRelation}
               onChange={(value: string | number) =>
                 update({ onMissingRelation: value === 'fail' ? 'fail' : 'skip' })
               }
             >
-              <SingleSelectOption value="skip">Drop the link, keep the row</SingleSelectOption>
-              <SingleSelectOption value="fail">Refuse the import</SingleSelectOption>
+              <SingleSelectOption value="skip">
+                {t('import.missing.skip', 'Drop the link, keep the row')}
+              </SingleSelectOption>
+              <SingleSelectOption value="fail">
+                {t('import.missing.fail', 'Refuse the import')}
+              </SingleSelectOption>
             </SingleSelect>
           </Field.Root>
         </Box>
 
         <Box minWidth="160px">
           <Field.Root name="import-status">
-            <Field.Label>Import as</Field.Label>
+            <Field.Label>{t('import.status.label', 'Import as')}</Field.Label>
             <SingleSelect
               value={options.status}
               onChange={(value: string | number) => update({ status: value as Status })}
             >
-              <SingleSelectOption value="draft">Draft</SingleSelectOption>
-              <SingleSelectOption value="published">Published</SingleSelectOption>
+              <SingleSelectOption value="draft">{t('status.draft', 'Draft')}</SingleSelectOption>
+              <SingleSelectOption value="published">
+                {t('status.published', 'Published')}
+              </SingleSelectOption>
             </SingleSelect>
           </Field.Root>
         </Box>
@@ -162,12 +178,18 @@ export const ImportPanel = ({ contentTypes }: Props) => {
         checked={options.continueOnError}
         onCheckedChange={(value: boolean) => update({ continueOnError: Boolean(value) })}
       >
-        Keep going past a row that fails
+        {t('import.continueOnError', 'Keep going past a row that fails')}
       </Checkbox>
       <Typography variant="pi" textColor="neutral600">
         {options.continueOnError
-          ? 'Rows that fail are reported and the rest are committed.'
-          : 'All or nothing: if any row fails, the whole import is rolled back and nothing changes.'}
+          ? t(
+              'import.continueOnError.on',
+              'Rows that fail are reported and the rest are committed.'
+            )
+          : t(
+              'import.continueOnError.off',
+              'All or nothing: if any row fails, the whole import is rolled back and nothing changes.'
+            )}
       </Typography>
 
       <Flex gap={2}>
@@ -178,20 +200,23 @@ export const ImportPanel = ({ contentTypes }: Props) => {
           loading={busy}
           disabled={!file || !uid}
         >
-          Dry run
+          {t('import.dryRun', 'Dry run')}
         </Button>
         <Button
           onClick={() => send(true)}
           loading={busy}
           disabled={!file || !uid || !report || report.applied}
         >
-          Import for real
+          {t('import.apply', 'Import for real')}
         </Button>
       </Flex>
 
       {!report && file && (
         <Typography variant="pi" textColor="neutral600">
-          Run the dry run first. Nothing is written until you have seen what it would do.
+          {t(
+            'import.dryRunFirst',
+            'Run the dry run first. Nothing is written until you have seen what it would do.'
+          )}
         </Typography>
       )}
 
