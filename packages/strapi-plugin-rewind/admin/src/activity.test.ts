@@ -1,7 +1,10 @@
+import { createIntl } from 'react-intl';
 import { describe, expect, it } from 'vitest';
 
 import { describeDetails, entryPath, fromPicker, startOfDay, toPicker } from './activity';
 import type { ActivityRow } from './activity';
+
+const { formatMessage } = createIntl({ locale: 'en', messages: {} });
 
 describe('days', () => {
   it('begin and end on the clock of the reader', () => {
@@ -17,10 +20,13 @@ describe('days', () => {
 
 it('names permissions on content types without the uid around them', () => {
   expect(
-    describeDetails({
-      added: ['read api::article.article', 'plugin::rewind.activity.read'],
-      removed: [],
-    })
+    describeDetails(
+      {
+        added: ['read api::article.article', 'plugin::rewind.activity.read'],
+        removed: [],
+      },
+      formatMessage
+    )
   ).toEqual([{ label: 'Added', values: ['read article', 'plugin::rewind.activity.read'] }]);
 });
 

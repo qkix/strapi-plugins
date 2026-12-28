@@ -1,4 +1,9 @@
+import type { IntlShape, MessageDescriptor } from 'react-intl';
+
 import { PLUGIN_ID } from './pluginId';
+import { getTranslation } from './utils/getTranslation';
+
+type FormatMessage = IntlShape['formatMessage'];
 
 export interface ActivityActor {
   type: 'admin' | 'api-token' | 'user' | 'public' | 'server';
@@ -41,75 +46,164 @@ export const routes = {
   export: `/${PLUGIN_ID}/activity/export`,
 };
 
-const ACTION_LABEL: Record<string, string> = {
-  'entry.create': 'Created',
-  'entry.update': 'Edited',
-  'entry.clone': 'Duplicated',
-  'entry.publish': 'Published',
-  'entry.unpublish': 'Unpublished',
-  'entry.discardDraft': 'Draft discarded',
-  'entry.restore': 'Restored',
-  'entry.delete': 'Deleted',
-  'auth.login': 'Signed in',
-  'auth.logout': 'Signed out',
-  'auth.failure': 'Failed sign-in',
-  'user.create': 'Administrator added',
-  'user.update': 'Administrator changed',
-  'user.delete': 'Administrator deleted',
-  'role.create': 'Role created',
-  'role.update': 'Role changed',
-  'role.delete': 'Role deleted',
-  'role.permissions': 'Permissions changed',
-  'api-token.create': 'API token created',
-  'api-token.update': 'API token changed',
-  'api-token.delete': 'API token deleted',
-  'media.create': 'File uploaded',
-  'media.update': 'File changed',
-  'media.delete': 'File deleted',
+const ACTION_LABEL: Record<string, MessageDescriptor> = {
+  'entry.create': { id: getTranslation('activity.action.entry.create'), defaultMessage: 'Created' },
+  'entry.update': { id: getTranslation('activity.action.entry.update'), defaultMessage: 'Edited' },
+  'entry.clone': {
+    id: getTranslation('activity.action.entry.clone'),
+    defaultMessage: 'Duplicated',
+  },
+  'entry.publish': {
+    id: getTranslation('activity.action.entry.publish'),
+    defaultMessage: 'Published',
+  },
+  'entry.unpublish': {
+    id: getTranslation('activity.action.entry.unpublish'),
+    defaultMessage: 'Unpublished',
+  },
+  'entry.discardDraft': {
+    id: getTranslation('activity.action.entry.discardDraft'),
+    defaultMessage: 'Draft discarded',
+  },
+  'entry.restore': {
+    id: getTranslation('activity.action.entry.restore'),
+    defaultMessage: 'Restored',
+  },
+  'entry.delete': { id: getTranslation('activity.action.entry.delete'), defaultMessage: 'Deleted' },
+  'auth.login': { id: getTranslation('activity.action.auth.login'), defaultMessage: 'Signed in' },
+  'auth.logout': {
+    id: getTranslation('activity.action.auth.logout'),
+    defaultMessage: 'Signed out',
+  },
+  'auth.failure': {
+    id: getTranslation('activity.action.auth.failure'),
+    defaultMessage: 'Failed sign-in',
+  },
+  'user.create': {
+    id: getTranslation('activity.action.user.create'),
+    defaultMessage: 'Administrator added',
+  },
+  'user.update': {
+    id: getTranslation('activity.action.user.update'),
+    defaultMessage: 'Administrator changed',
+  },
+  'user.delete': {
+    id: getTranslation('activity.action.user.delete'),
+    defaultMessage: 'Administrator deleted',
+  },
+  'role.create': {
+    id: getTranslation('activity.action.role.create'),
+    defaultMessage: 'Role created',
+  },
+  'role.update': {
+    id: getTranslation('activity.action.role.update'),
+    defaultMessage: 'Role changed',
+  },
+  'role.delete': {
+    id: getTranslation('activity.action.role.delete'),
+    defaultMessage: 'Role deleted',
+  },
+  'role.permissions': {
+    id: getTranslation('activity.action.role.permissions'),
+    defaultMessage: 'Permissions changed',
+  },
+  'api-token.create': {
+    id: getTranslation('activity.action.api-token.create'),
+    defaultMessage: 'API token created',
+  },
+  'api-token.update': {
+    id: getTranslation('activity.action.api-token.update'),
+    defaultMessage: 'API token changed',
+  },
+  'api-token.delete': {
+    id: getTranslation('activity.action.api-token.delete'),
+    defaultMessage: 'API token deleted',
+  },
+  'media.create': {
+    id: getTranslation('activity.action.media.create'),
+    defaultMessage: 'File uploaded',
+  },
+  'media.update': {
+    id: getTranslation('activity.action.media.update'),
+    defaultMessage: 'File changed',
+  },
+  'media.delete': {
+    id: getTranslation('activity.action.media.delete'),
+    defaultMessage: 'File deleted',
+  },
 };
 
-export const actionLabel = (action: string): string => ACTION_LABEL[action] ?? action;
+export const actionLabel = (action: string, formatMessage: FormatMessage): string =>
+  ACTION_LABEL[action] ? formatMessage(ACTION_LABEL[action]) : action;
 
 /** The ones somebody scanning the page is looking for. */
 export const isAlarming = (action: string): boolean => /\.(?:delete|failure)$/.test(action);
 
-const UNNAMED_ACTOR: Record<ActivityActor['type'], string> = {
-  admin: 'Administrator',
-  'api-token': 'API token',
-  user: 'Site user',
-  public: 'Not signed in',
-  server: 'Server',
+const UNNAMED_ACTOR: Record<ActivityActor['type'], MessageDescriptor> = {
+  admin: { id: getTranslation('activity.actor.admin'), defaultMessage: 'Administrator' },
+  'api-token': { id: getTranslation('activity.actor.api-token'), defaultMessage: 'API token' },
+  user: { id: getTranslation('activity.actor.user'), defaultMessage: 'Site user' },
+  public: { id: getTranslation('activity.actor.public'), defaultMessage: 'Not signed in' },
+  server: { id: getTranslation('activity.actor.server'), defaultMessage: 'Server' },
 };
 
-export const actorLabel = ({ type, id, name }: ActivityActor): string => {
-  if (!name) return id ? `${UNNAMED_ACTOR[type]} ${id}` : UNNAMED_ACTOR[type];
-  if (type === 'api-token') return `${name} (API token)`;
-  if (type === 'user') return `${name} (site user)`;
+export const actorLabel = (
+  { type, id, name }: ActivityActor,
+  formatMessage: FormatMessage
+): string => {
+  if (!name) {
+    const kind = formatMessage(UNNAMED_ACTOR[type]);
+    return id
+      ? formatMessage(
+          { id: getTranslation('activity.actor.unnamed'), defaultMessage: '{kind} {id}' },
+          { kind, id }
+        )
+      : kind;
+  }
+  if (type === 'api-token') {
+    return formatMessage(
+      { id: getTranslation('activity.actor.apiTokenNamed'), defaultMessage: '{name} (API token)' },
+      { name }
+    );
+  }
+  if (type === 'user') {
+    return formatMessage(
+      { id: getTranslation('activity.actor.userNamed'), defaultMessage: '{name} (site user)' },
+      { name }
+    );
+  }
   return name;
 };
 
 export const actorKey = ({ type, id }: ActivityActor): string => `${type}:${id ?? ''}`;
 
-const DETAIL_LABEL: Record<string, string> = {
-  changed: 'Changed',
-  roles: 'Roles',
-  rolesAdded: 'Roles added',
-  rolesRemoved: 'Roles removed',
-  added: 'Added',
-  removed: 'Removed',
-  adjusted: 'Adjusted',
-  locales: 'Locales',
+const DETAIL_LABEL: Record<string, MessageDescriptor> = {
+  changed: { id: getTranslation('activity.detail.changed'), defaultMessage: 'Changed' },
+  roles: { id: getTranslation('activity.detail.roles'), defaultMessage: 'Roles' },
+  rolesAdded: { id: getTranslation('activity.detail.rolesAdded'), defaultMessage: 'Roles added' },
+  rolesRemoved: {
+    id: getTranslation('activity.detail.rolesRemoved'),
+    defaultMessage: 'Roles removed',
+  },
+  added: { id: getTranslation('activity.detail.added'), defaultMessage: 'Added' },
+  removed: { id: getTranslation('activity.detail.removed'), defaultMessage: 'Removed' },
+  adjusted: { id: getTranslation('activity.detail.adjusted'), defaultMessage: 'Adjusted' },
+  locales: { id: getTranslation('activity.detail.locales'), defaultMessage: 'Locales' },
 };
 
 /** "read api::article.article" is precise; "read article" is what it means. */
 const readable = (value: string): string => value.replace(/api::[\w-]+\./g, '');
 
 export const describeDetails = (
-  details: ActivityRow['details']
+  details: ActivityRow['details'],
+  formatMessage: FormatMessage
 ): Array<{ label: string; values: string[] }> =>
   Object.entries(details ?? {})
     .filter(([, values]) => Array.isArray(values) && values.length > 0)
-    .map(([key, values]) => ({ label: DETAIL_LABEL[key] ?? key, values: values.map(readable) }));
+    .map(([key, values]) => ({
+      label: DETAIL_LABEL[key] ? formatMessage(DETAIL_LABEL[key]) : key,
+      values: values.map(readable),
+    }));
 
 /** Where the entry is edited, or null when there is nothing left to open. */
 export const entryPath = ({

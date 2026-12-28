@@ -338,6 +338,38 @@ they do not. Pinned versions are never thinned either, independently of
 So out of the box a year of history costs roughly: every save for a week, one a
 day for a month, one a week after that, plus every publish and every pin.
 
+## Translations
+
+The admin interface ships in **English** and **Russian**, and follows the
+language each administrator picks in their Strapi profile. Dates and "5 minutes
+ago" are written the way that language writes them.
+
+Every message has a key starting with `rewind.`, so you can change any of them,
+or add a language, from your app's `src/admin/app.tsx`:
+
+```tsx
+export default {
+  config: {
+    locales: ['ru'],
+    translations: {
+      en: {
+        'rewind.panel.title': 'Versions',
+      },
+      ru: {
+        'rewind.panel.title': 'Версии',
+      },
+    },
+  },
+};
+```
+
+The full list of keys, with the English text, is in
+[`admin/src/translations/en.json`](./admin/src/translations/en.json), where the
+keys are written without the `rewind.` prefix: Rewind adds it when it loads the
+file. A new language is welcome as a pull request: copy that file, translate the
+values, and keep the `{placeholders}` and `{count, plural, ...}` parts as they
+are.
+
 ## Limits
 
 Worth knowing before you install it, not after:

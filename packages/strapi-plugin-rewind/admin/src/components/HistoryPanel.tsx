@@ -14,12 +14,14 @@ import {
   Typography,
 } from '@strapi/design-system';
 import { Pin } from '@strapi/icons';
+import { useIntl, type IntlShape, type MessageDescriptor } from 'react-intl';
 
 import { ChangesDialog, type VersionDiff } from './ChangesDialog';
 
 import type { RelationRef } from '../diffRegistry';
 
 import { PLUGIN_ID } from '../pluginId';
+import { getTranslation } from '../utils/getTranslation';
 
 interface VersionRow {
   id: number;
@@ -52,16 +54,42 @@ interface RestorePreview {
  * precisely what deletion took away. Versions written before Rewind stored
  * names fall back to the count.
  */
-const missingTargets = (preview: RestorePreview): string => {
+const missingTargets = (preview: RestorePreview, intl: IntlShape): string => {
   const refs = [...preview.brokenRelations, ...preview.missingMedia];
   const named = refs.map((ref) => ref.label).filter(Boolean) as string[];
-  const items = `${refs.length} linked item${refs.length === 1 ? '' : 's'}`;
 
-  if (named.length === 0) return `${items} no longer exist and will be left out.`;
+  if (named.length === 0) {
+    return intl.formatMessage(
+      {
+        id: getTranslation('restore.missing.unnamed'),
+        defaultMessage:
+          '{count, plural, one {# linked item no longer exists and will be left out.} other {# linked items no longer exist and will be left out.}}',
+      },
+      { count: refs.length }
+    );
+  }
 
   const unnamed = refs.length - named.length;
-  const list = unnamed ? `${named.join(', ')} and ${unnamed} more` : named.join(', ');
-  return `${list} no longer exist${refs.length === 1 ? 's' : ''} and will be left out.`;
+  const names = intl.formatList(
+    unnamed
+      ? [
+          ...named,
+          intl.formatMessage(
+            { id: getTranslation('list.more'), defaultMessage: '{count} more' },
+            { count: unnamed }
+          ),
+        ]
+      : named,
+    { type: unnamed ? 'conjunction' : 'unit' }
+  );
+  return intl.formatMessage(
+    {
+      id: getTranslation('restore.missing.named'),
+      defaultMessage:
+        '{count, plural, one {{names} no longer exists and will be left out.} other {{names} no longer exist and will be left out.}}',
+    },
+    { count: refs.length, names }
+  );
 };
 
 /**
@@ -72,15 +100,18 @@ const missingTargets = (preview: RestorePreview): string => {
  * to overwrite, so it is the undo point for that restore - "Before restore"
  * read as a moment in time rather than a state you can go back to.
  */
-const ORIGIN_LABEL: Record<string, string> = {
-  create: 'Created',
-  update: 'Edited',
-  clone: 'Cloned',
-  publish: 'Published',
-  unpublish: 'Unpublished',
-  discardDraft: 'Draft discarded',
-  restore: 'Replaced by restore',
+const ORIGIN_LABEL: Record<string, MessageDescriptor> = {
+  create: { id: getTranslation('origin.create'), defaultMessage: 'Created' },
+  update: { id: getTranslation('origin.update'), defaultMessage: 'Edited' },
+  clone: { id: getTranslation('origin.clone'), defaultMessage: 'Cloned' },
+  publish: { id: getTranslation('origin.publish'), defaultMessage: 'Published' },
+  unpublish: { id: getTranslation('origin.unpublish'), defaultMessage: 'Unpublished' },
+  discardDraft: { id: getTranslation('origin.discardDraft'), defaultMessage: 'Draft discarded' },
+  restore: { id: getTranslation('origin.restore'), defaultMessage: 'Replaced by restore' },
 };
+
+const originLabel = (origin: string, intl: IntlShape): string =>
+  ORIGIN_LABEL[origin] ? intl.formatMessage(ORIGIN_LABEL[origin]) : origin;
 
 /**
  * Anchors are shown in a stronger colour: they are the points an editor
@@ -94,17 +125,23 @@ const PAGE_SIZE = 10;
  * How a version reads when it is named rather than shown as a row - in the
  * comparison dropdown, and as the fixed end of that comparison.
  */
-const describe = (version: { origin: string; createdAt: string }): string =>
-  `${ORIGIN_LABEL[version.origin] ?? version.origin} · ${formatWhen(version.createdAt)}`;
+const describe = (version: { origin: string; createdAt: string }, intl: IntlShape): string =>
+  intl.formatMessage(
+    { id: getTranslation('version.name'), defaultMessage: '{origin} · {when}' },
+    { origin: originLabel(version.origin, intl), when: formatWhen(version.createdAt, intl) }
+  );
 
-const formatWhen = (iso: string): string => {
+/** Relative for the last day, in the admin's language; a full date after that. */
+const formatWhen = (iso: string, intl: IntlShape): string => {
   const date = new Date(iso);
   const minutes = Math.round((Date.now() - date.getTime()) / 60_000);
 
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`;
-  return date.toLocaleString();
+  if (minutes < 1) {
+    return intl.formatMessage({ id: getTranslation('time.justNow'), defaultMessage: 'just now' });
+  }
+  if (minutes < 60) return intl.formatRelativeTime(-minutes, 'minute');
+  if (minutes < 60 * 24) return intl.formatRelativeTime(-Math.round(minutes / 60), 'hour');
+  return intl.formatDate(date, { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 const PanelContent = ({
@@ -123,6 +160,8 @@ const PanelContent = ({
   updatedAt?: string;
 }) => {
   const { get, post, put } = useFetchClient();
+  const intl = useIntl();
+  const { formatMessage } = intl;
 
   const [versions, setVersions] = React.useState<VersionRow[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -163,12 +202,17 @@ const PanelContent = ({
         setTotal(data.meta.total);
         setPage(nextPage);
       } catch {
-        setError('Could not load the history for this document.');
+        setError(
+          formatMessage({
+            id: getTranslation('panel.error.load'),
+            defaultMessage: 'Could not load the history for this document.',
+          })
+        );
       } finally {
         setLoading(false);
       }
     },
-    [get, model, documentId]
+    [get, model, documentId, formatMessage]
   );
 
   React.useEffect(() => {
@@ -221,7 +265,17 @@ const PanelContent = ({
       setVersions((rows) =>
         rows.map((row) => (row.id === version.id ? { ...row, pinned: !pinned } : row))
       );
-      setError(pinned ? 'Could not pin that version.' : 'Could not unpin that version.');
+      setError(
+        pinned
+          ? formatMessage({
+              id: getTranslation('panel.error.pin'),
+              defaultMessage: 'Could not pin that version.',
+            })
+          : formatMessage({
+              id: getTranslation('panel.error.unpin'),
+              defaultMessage: 'Could not unpin that version.',
+            })
+      );
     }
   };
 
@@ -232,12 +286,16 @@ const PanelContent = ({
       );
       setPending({ version, preview: data.data });
     } catch (cause) {
-      // "You may not edit: notes" helps; a made-up reason would not.
+      // "You may not edit: notes" helps; a made-up reason would not. It comes
+      // from the server as plain text, so it is shown in the server's words.
       const refusal = cause as { status?: number; message?: string };
       setError(
         refusal.status === 403 && refusal.message
           ? refusal.message
-          : 'Could not work out what restoring this version would change.'
+          : formatMessage({
+              id: getTranslation('panel.error.preview'),
+              defaultMessage: 'Could not work out what restoring this version would change.',
+            })
       );
     }
   };
@@ -251,7 +309,12 @@ const PanelContent = ({
       // document has to be re-read rather than merely re-rendered.
       window.location.reload();
     } catch {
-      setError('The restore failed. Nothing was changed.');
+      setError(
+        formatMessage({
+          id: getTranslation('panel.error.restore'),
+          defaultMessage: 'The restore failed. Nothing was changed.',
+        })
+      );
       setRestoring(false);
       setPending(null);
     }
@@ -260,7 +323,12 @@ const PanelContent = ({
   if (loading && versions.length === 0) {
     return (
       <Flex justifyContent="center" padding={4}>
-        <Loader small>Loading history</Loader>
+        <Loader small>
+          {formatMessage({
+            id: getTranslation('panel.loading'),
+            defaultMessage: 'Loading history',
+          })}
+        </Loader>
       </Flex>
     );
   }
@@ -276,7 +344,11 @@ const PanelContent = ({
   if (versions.length === 0) {
     return (
       <Typography variant="pi" textColor="neutral600">
-        No versions yet. The next time this document is saved, a version will appear here.
+        {formatMessage({
+          id: getTranslation('panel.empty'),
+          defaultMessage:
+            'No versions yet. The next time this document is saved, a version will appear here.',
+        })}
       </Typography>
     );
   }
@@ -297,7 +369,7 @@ const PanelContent = ({
                   backgroundColor={ANCHOR_ORIGINS.has(version.origin) ? 'primary100' : 'neutral150'}
                   textColor={ANCHOR_ORIGINS.has(version.origin) ? 'primary600' : 'neutral600'}
                 >
-                  {ORIGIN_LABEL[version.origin] ?? version.origin}
+                  {originLabel(version.origin, intl)}
                 </Badge>
                 {version.locale ? (
                   <Typography variant="pi" textColor="neutral500">
@@ -313,8 +385,12 @@ const PanelContent = ({
                 </Box>
               ) : null}
               <Typography variant="pi" textColor="neutral600">
-                {formatWhen(version.createdAt)}
-                {version.user ? ` · ${version.user.name}` : ''}
+                {version.user
+                  ? formatMessage(
+                      { id: getTranslation('version.meta'), defaultMessage: '{when} · {user}' },
+                      { when: formatWhen(version.createdAt, intl), user: version.user.name }
+                    )
+                  : formatWhen(version.createdAt, intl)}
               </Typography>
               {/*
                 The pin icon alone says this in colour, on sixteen pixels. That
@@ -329,10 +405,18 @@ const PanelContent = ({
               */}
               {version.pinned ? (
                 <Typography variant="pi" textColor="primary600" fontWeight="bold">
-                  Pinned
+                  {formatMessage({
+                    id: getTranslation('version.pinned'),
+                    defaultMessage: 'Pinned',
+                  })}
                 </Typography>
               ) : null}
-              <TextButton onClick={() => showChanges(version)}>What changed</TextButton>
+              <TextButton onClick={() => showChanges(version)}>
+                {formatMessage({
+                  id: getTranslation('changes.open'),
+                  defaultMessage: 'What changed',
+                })}
+              </TextButton>
             </Flex>
 
             <Flex shrink={0} gap={1} alignItems="center">
@@ -341,15 +425,24 @@ const PanelContent = ({
                 variant="ghost"
                 label={
                   version.pinned
-                    ? 'Unpin this version, so tidying up can remove it'
-                    : 'Pin this version, so tidying up never removes it'
+                    ? formatMessage({
+                        id: getTranslation('version.unpin'),
+                        defaultMessage: 'Unpin this version, so tidying up can remove it',
+                      })
+                    : formatMessage({
+                        id: getTranslation('version.pin'),
+                        defaultMessage: 'Pin this version, so tidying up never removes it',
+                      })
                 }
                 onClick={() => togglePin(version)}
               >
                 <Pin fill={version.pinned ? 'primary600' : 'neutral500'} />
               </IconButton>
               <Button size="S" variant="tertiary" onClick={() => askToRestore(version)}>
-                Restore
+                {formatMessage({
+                  id: getTranslation('version.restore'),
+                  defaultMessage: 'Restore',
+                })}
               </Button>
             </Flex>
           </Flex>
@@ -361,7 +454,10 @@ const PanelContent = ({
 
       {versions.length < total ? (
         <Button size="S" variant="tertiary" loading={loading} onClick={() => load(page + 1)}>
-          Show older versions
+          {formatMessage({
+            id: getTranslation('panel.showOlder'),
+            defaultMessage: 'Show older versions',
+          })}
         </Button>
       ) : null}
 
@@ -375,10 +471,10 @@ const PanelContent = ({
         <ChangesDialog
           diff={changes}
           loading={changesLoading}
-          subject={describe(changesFor)}
+          subject={describe(changesFor, intl)}
           options={versions
             .filter((version) => version.id !== changesFor.id)
-            .map((version) => ({ id: version.id, name: describe(version) }))}
+            .map((version) => ({ id: version.id, name: describe(version, intl) }))}
           againstId={changesAgainst}
           onChangeAgainst={compareWith}
           hasUnloadedVersions={versions.length < total}
@@ -388,41 +484,67 @@ const PanelContent = ({
 
       <Dialog.Root open={pending !== null} onOpenChange={() => setPending(null)}>
         <Dialog.Content>
-          <Dialog.Header>Restore this version?</Dialog.Header>
+          <Dialog.Header>
+            {formatMessage({
+              id: getTranslation('restore.title'),
+              defaultMessage: 'Restore this version?',
+            })}
+          </Dialog.Header>
           <Dialog.Body>
             <Flex direction="column" alignItems="flex-start" gap={2}>
               <Typography>
-                The current draft is saved as a version first, so this can be undone. The published
-                version is not touched.
+                {formatMessage({
+                  id: getTranslation('restore.body'),
+                  defaultMessage:
+                    'The current draft is saved as a version first, so this can be undone. The published version is not touched.',
+                })}
               </Typography>
 
               {pending?.preview.crossLocaleFields.length ? (
                 <Typography textColor="danger600">
-                  {pending.preview.crossLocaleFields.join(', ')}{' '}
-                  {pending.preview.crossLocaleFields.length === 1 ? 'is' : 'are'} not translated per
-                  locale, so restoring{' '}
-                  {pending.preview.crossLocaleFields.length === 1 ? 'it' : 'them'} changes{' '}
-                  {pending.preview.affectedLocales.length} locales at once:{' '}
-                  {pending.preview.affectedLocales.join(', ')}.
+                  {formatMessage(
+                    {
+                      id: getTranslation('restore.crossLocale'),
+                      defaultMessage:
+                        '{count, plural, one {{fields} is not translated per locale, so restoring it changes {localeCount, plural, one {# locale} other {# locales}} at once: {locales}.} other {{fields} are not translated per locale, so restoring them changes {localeCount, plural, one {# locale} other {# locales}} at once: {locales}.}}',
+                    },
+                    {
+                      count: pending.preview.crossLocaleFields.length,
+                      fields: intl.formatList(pending.preview.crossLocaleFields, { type: 'unit' }),
+                      localeCount: pending.preview.affectedLocales.length,
+                      locales: intl.formatList(pending.preview.affectedLocales, { type: 'unit' }),
+                    }
+                  )}
                 </Typography>
               ) : null}
 
               {pending?.preview.fieldsKeptAsIs.length ? (
                 <Typography variant="pi" textColor="neutral600">
-                  Added since this version and left untouched:{' '}
-                  {pending.preview.fieldsKeptAsIs.join(', ')}.
+                  {formatMessage(
+                    {
+                      id: getTranslation('restore.keptAsIs'),
+                      defaultMessage: 'Added since this version and left untouched: {fields}.',
+                    },
+                    { fields: intl.formatList(pending.preview.fieldsKeptAsIs, { type: 'unit' }) }
+                  )}
                 </Typography>
               ) : null}
 
               {pending?.preview.fieldsDropped.length ? (
                 <Typography variant="pi" textColor="neutral600">
-                  No longer in the model and skipped: {pending.preview.fieldsDropped.join(', ')}.
+                  {formatMessage(
+                    {
+                      id: getTranslation('restore.dropped'),
+                      defaultMessage: 'No longer in the model and skipped: {fields}.',
+                    },
+                    { fields: intl.formatList(pending.preview.fieldsDropped, { type: 'unit' }) }
+                  )}
                 </Typography>
               ) : null}
 
               {pending?.preview.brokenRelations.length || pending?.preview.missingMedia.length ? (
                 <Typography variant="pi" textColor="warning600">
-                  {missingTargets(pending.preview)}
+                  {missingTargets(pending.preview, intl)}
                 </Typography>
               ) : null}
             </Flex>
@@ -430,11 +552,11 @@ const PanelContent = ({
           <Dialog.Footer>
             <Dialog.Cancel>
               <Button variant="tertiary" disabled={restoring}>
-                Cancel
+                {formatMessage({ id: getTranslation('restore.cancel'), defaultMessage: 'Cancel' })}
               </Button>
             </Dialog.Cancel>
             <Button onClick={confirmRestore} loading={restoring}>
-              Restore
+              {formatMessage({ id: getTranslation('restore.confirm'), defaultMessage: 'Restore' })}
             </Button>
           </Dialog.Footer>
         </Dialog.Content>
@@ -458,10 +580,13 @@ export const HistoryPanel = ({
   documentId?: string;
   document?: { updatedAt?: string };
 }) => {
+  // Strapi calls panels as hooks, so this has to run before the early return.
+  const { formatMessage } = useIntl();
+
   if (!documentId) return null;
 
   return {
-    title: 'History',
+    title: formatMessage({ id: getTranslation('panel.title'), defaultMessage: 'History' }),
     content: <PanelContent model={model} documentId={documentId} updatedAt={document?.updatedAt} />,
   };
 };
