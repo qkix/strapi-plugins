@@ -53,7 +53,7 @@ export const ReportView = ({ report }: { report: Report }) => {
   ].filter((part): part is string => part !== null);
   const summary =
     summaryParts.length > 0
-      ? formatList(summaryParts, { type: 'unit' })
+      ? formatList(summaryParts, { type: 'conjunction' })
       : t('report.summary.nothing', 'nothing to do');
 
   return (

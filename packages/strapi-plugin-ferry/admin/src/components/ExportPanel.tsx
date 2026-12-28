@@ -188,7 +188,7 @@ export const ExportPanel = ({ contentTypes }: Props) => {
       {carries.length > 0 && (
         <Typography variant="pi" textColor="neutral600">
           {t('export.carries', 'Carries {list}.', {
-            list: formatList(carries, { type: 'unit' }),
+            list: formatList(carries, { type: 'conjunction' }),
           })}
           {options.format === 'csv' && (plan?.components.length || plan?.dynamicZones.length)
             ? ` ${t(
