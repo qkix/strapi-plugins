@@ -10,13 +10,13 @@ import {
   useComposedRefs,
 } from '@strapi/design-system';
 import { useIntl } from 'react-intl';
-import { Editor, Path, Range, Transforms } from 'slate';
+import { Path, Transforms } from 'slate';
 import { type RenderElementProps, ReactEditor } from 'slate-react';
 import { styled } from 'styled-components';
 
 import { type BlocksStore, useBlocksEditorContext } from '../BlocksEditor';
 import { isValidLinkUrl } from '../utils/isValidLinkUrl';
-import { editLink, removeLink } from '../utils/links';
+import { editLink } from '../utils/links';
 import {
   CustomElement,
   isLinkNode,
@@ -84,14 +84,9 @@ const LinkContent = React.forwardRef<HTMLAnchorElement, LinkContentProps>(
     const handleSave: React.FormEventHandler = (e) => {
       e.stopPropagation();
 
-      // If the selection is collapsed, we select the parent node because we want all the link to be replaced)
-      if (editor.selection && Range.isCollapsed(editor.selection)) {
-        const [, parentPath] = Editor.parent(
-          editor,
-          editor.selection.focus?.path
-        );
-        Transforms.select(editor, parentPath);
-      }
+      // Focusing the popover's fields clears the editor's selection, so find
+      // the link by its own path rather than through the selection.
+      Transforms.select(editor, ReactEditor.findPath(editor, link));
 
       editLink(editor, {
         url: linkUrl,
@@ -104,9 +99,17 @@ const LinkContent = React.forwardRef<HTMLAnchorElement, LinkContentProps>(
       ReactEditor.focus(editor);
     };
 
+    const removeThisLink = () => {
+      Transforms.unwrapNodes(editor, {
+        at: ReactEditor.findPath(editor, link),
+      });
+      setPopoverOpen(false);
+      editor.lastInsertedLinkPath = null;
+    };
+
     const handleClose = () => {
       if (link.url === '') {
-        removeLink(editor);
+        removeThisLink();
       }
 
       setPopoverOpen(false);
@@ -200,7 +203,7 @@ const LinkContent = React.forwardRef<HTMLAnchorElement, LinkContentProps>(
             <Flex justifyContent="space-between" width="100%">
               <RemoveButton
                 variant="danger-light"
-                onClick={() => removeLink(editor)}
+                onClick={removeThisLink}
                 $visible={isLastInsertedLink}
               >
                 {formatMessage({
