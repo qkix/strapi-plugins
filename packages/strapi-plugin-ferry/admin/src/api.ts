@@ -137,14 +137,3 @@ export const saveFile = (body: BlobPart, filename: string, mime: string): void =
   link.remove();
   URL.revokeObjectURL(url);
 };
-
-/** A summary line for the report, in the order that matters when scanning it. */
-export const summarise = (report: Report): string =>
-  [
-    report.created > 0 ? `${report.created} to create` : null,
-    report.updated > 0 ? `${report.updated} to update` : null,
-    report.skipped > 0 ? `${report.skipped} skipped` : null,
-    report.errored > 0 ? `${report.errored} failed` : null,
-  ]
-    .filter(Boolean)
-    .join(', ') || 'nothing to do';
