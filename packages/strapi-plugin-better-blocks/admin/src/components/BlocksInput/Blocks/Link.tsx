@@ -66,6 +66,16 @@ const LinkContent = React.forwardRef<HTMLAnchorElement, LinkContentProps>(
       : true;
     const [isSaveDisabled, setIsSaveDisabled] = React.useState(false);
 
+    // The text can change in the editor while the popover is closed, so the
+    // fields start from the link as it is now (issue 237).
+    const openPopover = () => {
+      setLinkText(elementText);
+      setLinkUrl(link.url);
+      setOpenInNewTab(link.target === '_blank');
+      setIsSaveDisabled(false);
+      setPopoverOpen(true);
+    };
+
     const onLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       setLinkUrl(e.target.value);
       setIsSaveDisabled(!isValidLinkUrl(e.target.value));
@@ -127,7 +137,7 @@ const LinkContent = React.forwardRef<HTMLAnchorElement, LinkContentProps>(
             href={link.url}
             target={link.target}
             rel={link.rel}
-            onClick={() => setPopoverOpen(true)}
+            onClick={openPopover}
             color="primary600"
           >
             {children}
