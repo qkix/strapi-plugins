@@ -11,6 +11,7 @@ import {
   type Operation,
 } from 'slate';
 import { type ReactEditor } from 'slate-react';
+import { isValidLinkUrl } from '../utils/isValidLinkUrl';
 import { insertLink } from '../utils/links';
 import { CustomElement, CustomText } from '../utils/types';
 
@@ -20,10 +21,13 @@ interface LinkEditor extends BaseEditor, ReactEditor {
   shouldSaveLinkPath: boolean;
 }
 
+const isLink = (node: Node) =>
+  !Editor.isEditor(node) && 'type' in node && node.type === 'link';
+
 // Update the withLinks function to accept BaseEditor
 const withLinks = (editor: BaseEditor) => {
   const linkEditor = editor as LinkEditor;
-  const { isInline, apply, insertText } = linkEditor;
+  const { isInline, apply, insertText, normalizeNode } = linkEditor;
 
   // Initialize the custom properties
   linkEditor.lastInsertedLinkPath = null;
@@ -55,7 +59,48 @@ const withLinks = (editor: BaseEditor) => {
       );
     }
 
+    // A link whose text is its address keeps the two in step while the
+    // text is edited in the editor (issue 237).
+    const textLink =
+      operation.type === 'insert_text' || operation.type === 'remove_text'
+        ? Editor.above(linkEditor, { at: operation.path, match: isLink })
+        : undefined;
+    const textWasUrl =
+      textLink &&
+      Editor.string(linkEditor, textLink[1]) ===
+        (textLink[0] as unknown as { url: string }).url;
+
     apply(operation);
+
+    if (textLink && textWasUrl) {
+      const text = Editor.string(linkEditor, textLink[1]);
+      if (text !== '' && isValidLinkUrl(text)) {
+        Transforms.setNodes(linkEditor, { url: text } as Partial<Node>, {
+          at: textLink[1],
+        });
+      }
+    }
+  };
+
+  // Deleting every character of a link removes the link too, instead of
+  // leaving an invisible empty link behind (issue 237). The empty link the
+  // toolbar inserts for its popover is kept until the popover closes.
+  linkEditor.normalizeNode = (entry: NodeEntry) => {
+    const [node, path] = entry;
+    if (
+      isLink(node) &&
+      Node.string(node) === '' &&
+      !(
+        (node as unknown as { url: string }).url === '' &&
+        linkEditor.lastInsertedLinkPath &&
+        Path.equals(path, linkEditor.lastInsertedLinkPath)
+      )
+    ) {
+      Transforms.removeNodes(linkEditor, { at: path });
+      return;
+    }
+
+    normalizeNode(entry);
   };
 
   // Turn an address into a link once the writer types a space after it.

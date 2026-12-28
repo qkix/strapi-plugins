@@ -1,5 +1,6 @@
 import {
   createEditor,
+  Transforms,
   Editor,
   Element,
   type Descendant,
@@ -7,7 +8,7 @@ import {
 } from 'slate';
 import { describe, expect, it } from 'vitest';
 
-import { insertLink } from '../utils/links';
+import { editLink, insertLink } from '../utils/links';
 import type { CustomElement } from '../utils/types';
 import { withLinks } from './withLinks';
 
@@ -126,5 +127,94 @@ describe('withLinks typing', () => {
 
     expect(linkUrls(editor)).toEqual(['http://a']);
     expect(Editor.string(editor, [0, 2])).toBe('x ');
+  });
+});
+
+const withLinkParagraph = (url: string, text: string, before = 'see ') => {
+  const editor = withLinks(createEditor()) as ReturnType<typeof withLinks> &
+    Editor;
+  editor.children = [
+    {
+      type: 'paragraph',
+      children: [
+        { type: 'text', text: before },
+        { type: 'link', url, children: [{ type: 'text', text }] },
+        { type: 'text', text: '' },
+      ],
+    },
+  ] as unknown as Descendant[];
+  return editor;
+};
+
+// Issue 237
+describe('withLinks editing link text', () => {
+  it('updates the address when the text was the address', () => {
+    const editor = withLinkParagraph('http://ab', 'http://ab');
+    Transforms.insertText(editor, 'c', { at: { path: [0, 1, 0], offset: 9 } });
+    expect(linkUrls(editor)).toEqual(['http://abc']);
+
+    Transforms.delete(editor, {
+      at: { path: [0, 1, 0], offset: 10 },
+      distance: 2,
+      reverse: true,
+    });
+    expect(linkUrls(editor)).toEqual(['http://a']);
+  });
+
+  it('keeps the address when the text was different', () => {
+    const editor = withLinkParagraph('http://ab', 'our site');
+    Transforms.insertText(editor, 's', { at: { path: [0, 1, 0], offset: 8 } });
+    expect(linkUrls(editor)).toEqual(['http://ab']);
+  });
+
+  it('keeps the address when the new text is not an address', () => {
+    const editor = withLinkParagraph('http://ab', 'http://ab');
+    Transforms.delete(editor, {
+      at: {
+        anchor: { path: [0, 1, 0], offset: 0 },
+        focus: { path: [0, 1, 0], offset: 7 },
+      },
+    });
+    expect(Editor.string(editor, [0, 1])).toBe('ab');
+    expect(linkUrls(editor)).toEqual(['http://ab']);
+  });
+
+  it('removes the link once all its text is deleted', () => {
+    const editor = withLinkParagraph('http://a', 'ab', '');
+    editor.selection = {
+      anchor: { path: [0, 1, 0], offset: 2 },
+      focus: { path: [0, 1, 0], offset: 2 },
+    };
+    editor.deleteBackward('character');
+    editor.deleteBackward('character');
+
+    expect(linkPaths(editor)).toHaveLength(0);
+    expect(Editor.string(editor, [])).toBe('');
+  });
+
+  it('keeps the empty link the toolbar inserts for its popover', () => {
+    const editor = withLinks(createEditor()) as ReturnType<typeof withLinks> &
+      Editor;
+    editor.children = [paragraph('see ')] as Descendant[];
+    editor.selection = {
+      anchor: { path: [0, 0], offset: 4 },
+      focus: { path: [0, 0], offset: 4 },
+    };
+    insertLink(editor, { url: '' });
+    Editor.normalize(editor, { force: true });
+
+    expect(linkPaths(editor)).toHaveLength(1);
+  });
+
+  it('replaces link text from the popover without losing the link', () => {
+    const editor = withLinkParagraph('http://a', 'old');
+    editor.selection = {
+      anchor: { path: [0, 1, 0], offset: 0 },
+      focus: { path: [0, 1, 0], offset: 3 },
+    };
+    editLink(editor, { url: 'http://b', text: 'new' });
+
+    expect(linkUrls(editor)).toEqual(['http://b']);
+    expect(Editor.string(editor, [0, 1])).toBe('new');
   });
 });
