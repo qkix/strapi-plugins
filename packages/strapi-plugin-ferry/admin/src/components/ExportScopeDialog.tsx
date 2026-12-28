@@ -20,6 +20,7 @@ import {
   type Format,
   type Status,
 } from '../api';
+import { useT } from '../utils/translations';
 
 /**
  * The export dialog the Content Manager opens, for either scope.
@@ -35,7 +36,7 @@ import {
  * place to relearn them.
  */
 export const ExportScopeDialog = ({
-  /** What is being exported, in words, e.g. "3 selected entries". */
+  /** What is being exported, as a translated sentence, e.g. "Exporting 3 selected entries." */
   scope,
   /** The scope as request keys - `documentIds`, or `filters` and `locale`. */
   request,
@@ -48,6 +49,7 @@ export const ExportScopeDialog = ({
   onClose: () => void;
 }) => {
   const { post } = useFetchClient();
+  const t = useT();
 
   const [format, setFormat] = React.useState<Format>(DEFAULT_EXPORT.format);
   const [status, setStatus] = React.useState<Status>(DEFAULT_EXPORT.status);
@@ -86,7 +88,7 @@ export const ExportScopeDialog = ({
 
       onClose();
     } catch (caught: any) {
-      setError(caught?.response?.data?.error?.message ?? 'The export failed.');
+      setError(caught?.response?.data?.error?.message ?? t('export.error', 'The export failed.'));
     } finally {
       setBusy(false);
     }
@@ -100,10 +102,10 @@ export const ExportScopeDialog = ({
     <>
       <Modal.Body>
         <Flex direction="column" alignItems="stretch" gap={4}>
-          <Typography textColor="neutral700">Exporting {scope}.</Typography>
+          <Typography textColor="neutral700">{scope}</Typography>
 
           <Field.Root name="ferry-format">
-            <Field.Label>Format</Field.Label>
+            <Field.Label>{t('export.format.label', 'Format')}</Field.Label>
             <SingleSelect
               value={format}
               onChange={(value) => setFormat(String(value) as Format)}
@@ -115,21 +117,23 @@ export const ExportScopeDialog = ({
           </Field.Root>
 
           <Field.Root name="ferry-status">
-            <Field.Label>Version</Field.Label>
+            <Field.Label>{t('export.status.label', 'Version')}</Field.Label>
             <SingleSelect
               value={status}
               onChange={(value) => setStatus(String(value) as Status)}
               disabled={busy}
             >
-              <SingleSelectOption value="draft">Draft</SingleSelectOption>
-              <SingleSelectOption value="published">Published</SingleSelectOption>
+              <SingleSelectOption value="draft">{t('status.draft', 'Draft')}</SingleSelectOption>
+              <SingleSelectOption value="published">
+                {t('status.published', 'Published')}
+              </SingleSelectOption>
             </SingleSelect>
           </Field.Root>
 
           {warnings.length > 0 ? (
             <Flex direction="column" alignItems="flex-start" gap={1}>
               <Typography variant="pi" textColor="warning600" fontWeight="bold">
-                The file was saved, with warnings:
+                {t('exportDialog.warnings', 'The file was saved, with warnings:')}
               </Typography>
               {warnings.map((warning) => (
                 <Typography key={warning} variant="pi" textColor="warning600">
@@ -145,10 +149,10 @@ export const ExportScopeDialog = ({
 
       <Modal.Footer>
         <Button variant="tertiary" onClick={onClose} disabled={busy}>
-          {warnings.length > 0 ? 'Close' : 'Cancel'}
+          {warnings.length > 0 ? t('action.close', 'Close') : t('action.cancel', 'Cancel')}
         </Button>
         <Button onClick={run} loading={busy}>
-          Export
+          {t('export.button', 'Export')}
         </Button>
       </Modal.Footer>
     </>

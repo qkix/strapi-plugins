@@ -7,6 +7,7 @@ import { ExportPanel } from '../components/ExportPanel';
 import { ImportPanel } from '../components/ImportPanel';
 import { routes } from '../api';
 import type { CatalogueEntry } from '../api';
+import { useT } from '../utils/translations';
 
 const Panel = ({ children }: { children: React.ReactNode }) => (
   <Box
@@ -32,17 +33,18 @@ const Panel = ({ children }: { children: React.ReactNode }) => (
  */
 export const TransferPage = () => {
   const { get } = useFetchClient();
+  const t = useT();
 
   const [contentTypes, setContentTypes] = React.useState<CatalogueEntry[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
     let alive = true;
 
     get<{ contentTypes: CatalogueEntry[] }>(routes.contentTypes)
       .then(({ data }) => alive && setContentTypes(data.contentTypes))
-      .catch(() => alive && setError('Could not read the list of content types.'))
+      .catch(() => alive && setFailed(true))
       .finally(() => alive && setLoading(false));
 
     return () => {
@@ -56,22 +58,30 @@ export const TransferPage = () => {
   return (
     <Page.Main>
       <Layouts.Header
-        title="Ferry"
-        subtitle="Move content in and out as JSON or CSV, with relations and components intact"
+        title={t('page.title', 'Ferry')}
+        subtitle={t(
+          'page.subtitle',
+          'Move content in and out as JSON or CSV, with relations and components intact'
+        )}
       />
 
       <Layouts.Content>
         {loading ? (
           <Flex justifyContent="center" padding={10}>
-            <Loader small>Reading the schema</Loader>
+            <Loader small>{t('page.loading', 'Reading the schema')}</Loader>
           </Flex>
-        ) : error ? (
-          <Typography textColor="danger600">{error}</Typography>
+        ) : failed ? (
+          <Typography textColor="danger600">
+            {t('page.error', 'Could not read the list of content types.')}
+          </Typography>
         ) : contentTypes.length === 0 ? (
           <Flex direction="column" gap={2} padding={10} alignItems="center">
-            <Typography variant="delta">Nothing to carry yet</Typography>
+            <Typography variant="delta">{t('page.empty.title', 'Nothing to carry yet')}</Typography>
             <Typography textColor="neutral600">
-              A content type shows up here once there is one your role may read or edit.
+              {t(
+                'page.empty.description',
+                'A content type shows up here once there is one your role may read or edit.'
+              )}
             </Typography>
           </Flex>
         ) : (

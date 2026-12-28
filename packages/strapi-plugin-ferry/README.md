@@ -307,6 +307,39 @@ hidden thing that can still be fetched by typing its uid is not hidden.
 A `password` field is never exported, whatever the configuration says. A hash is
 still a credential, and files get mailed around and committed.
 
+## Translations
+
+The admin interface ships in **English** and **Russian**, and follows the
+language each user picks in their Strapi profile. A language Ferry has no file
+for, or a message missing from one, falls back to English.
+
+Every message key starts with `ferry.`. To change a wording or add a language
+of your own, override the keys in `src/admin/app.tsx`:
+
+```tsx
+export default {
+  config: {
+    locales: ['ru'],
+    translations: {
+      en: {
+        'ferry.import.dryRun': 'Preview',
+      },
+      ru: {
+        'ferry.import.apply': 'Загрузить',
+      },
+    },
+  },
+};
+```
+
+The full list of keys, with the English text, is in
+[`admin/src/translations/en.json`](https://github.com/qkix/strapi-plugins/blob/main/packages/strapi-plugin-ferry/admin/src/translations/en.json).
+Contributions of new languages are welcome: copy that file, translate the
+values and open a pull request.
+
+Messages that come from the server - the warnings on an export and the reason a
+row failed to import - stay in English.
+
 ## What it does not do
 
 Said plainly, because finding out later is worse:
