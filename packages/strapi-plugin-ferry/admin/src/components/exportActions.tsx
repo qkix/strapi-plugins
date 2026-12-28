@@ -7,6 +7,7 @@ import { Download } from '@strapi/icons';
 import { ExportScopeDialog } from './ExportScopeDialog';
 
 import { PLUGIN_ID } from '../pluginId';
+import { useT } from '../utils/translations';
 
 /**
  * Ferry only ever carries project content types.
@@ -46,6 +47,7 @@ const localeOf = (query: ListQuery): string | undefined => query.plugins?.i18n?.
 export const ExportBulkAction = ({ documents, model }: { documents: any[]; model: string }) => {
   const { allowedActions, isLoading } = useRBAC({ export: EXPORT_PERMISSION });
   const [{ query }] = useQueryParams<ListQuery>();
+  const t = useT();
 
   if (isLoading || !allowedActions.canExport || !exportable(model)) return null;
 
@@ -55,15 +57,19 @@ export const ExportBulkAction = ({ documents, model }: { documents: any[]; model
   const count = documentIds.length;
 
   return {
-    label: 'Export',
+    label: t('export.button', 'Export'),
     icon: <Download />,
     dialog: {
       type: 'modal' as const,
-      title: 'Export',
+      title: t('export.title', 'Export'),
       content: ({ onClose }: { onClose: () => void }) => (
         <ExportScopeDialog
           uid={model}
-          scope={`${count} selected ${count === 1 ? 'entry' : 'entries'}`}
+          scope={t(
+            'exportDialog.scope.selected',
+            'Exporting {count, plural, one {# selected entry} other {# selected entries}}.',
+            { count }
+          )}
           request={{ documentIds, locale: localeOf(query) }}
           onClose={onClose}
         />
@@ -88,6 +94,7 @@ export const ExportViewAction = () => {
   const { allowedActions, isLoading } = useRBAC({ export: EXPORT_PERMISSION });
   const [{ query }] = useQueryParams<ListQuery>();
   const [open, setOpen] = React.useState(false);
+  const t = useT();
 
   // The zone gives no props, so the content type comes from the route - the
   // same trick the list-view hooks need. Not anchored at the start: the admin
@@ -103,7 +110,7 @@ export const ExportViewAction = () => {
   return (
     <>
       <Button variant="tertiary" startIcon={<Download />} onClick={() => setOpen(true)}>
-        Export
+        {t('export.button', 'Export')}
       </Button>
 
       {/*
@@ -115,12 +122,14 @@ export const ExportViewAction = () => {
         <Modal.Root open onOpenChange={() => setOpen(false)}>
           <Modal.Content>
             <Modal.Header>
-              <Modal.Title>Export</Modal.Title>
+              <Modal.Title>{t('export.title', 'Export')}</Modal.Title>
             </Modal.Header>
             <ExportScopeDialog
               uid={uid}
               scope={
-                filtered ? 'everything matching this view' : 'every entry of this content type'
+                filtered
+                  ? t('exportDialog.scope.filtered', 'Exporting everything matching this view.')
+                  : t('exportDialog.scope.all', 'Exporting every entry of this content type.')
               }
               request={{ filters, sort: query.sort, locale: localeOf(query) }}
               onClose={() => setOpen(false)}

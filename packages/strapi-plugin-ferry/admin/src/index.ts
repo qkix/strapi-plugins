@@ -7,6 +7,7 @@ import { ArrowsHorizontal } from '@strapi/icons';
 
 import { ExportBulkAction, ExportViewAction } from './components/exportActions';
 import { PLUGIN_ID } from './pluginId';
+import { getTranslation, prefix } from './utils/translations';
 
 export default {
   register(app: any) {
@@ -15,7 +16,7 @@ export default {
     app.addMenuLink({
       to: `/plugins/${PLUGIN_ID}`,
       icon: ArrowsHorizontal,
-      intlLabel: { id: `${PLUGIN_ID}.menu.label`, defaultMessage: 'Ferry' },
+      intlLabel: { id: getTranslation('menu.label'), defaultMessage: 'Ferry' },
       Component: async () => {
         const { TransferPage } = await import('./pages/TransferPage');
         return { default: TransferPage };
@@ -57,7 +58,7 @@ export default {
       locales.map(async (locale) => {
         try {
           const { default: data } = await import(`./translations/${locale}.json`);
-          return { data, locale };
+          return { data: prefix(data), locale };
         } catch {
           return { data: {}, locale };
         }
