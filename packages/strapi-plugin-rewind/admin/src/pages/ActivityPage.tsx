@@ -30,6 +30,7 @@ import {
   VisuallyHidden,
 } from '@strapi/design-system';
 import { Download } from '@strapi/icons';
+import { useIntl, type IntlShape } from 'react-intl';
 import { NavLink } from 'react-router-dom';
 
 import {
@@ -49,9 +50,14 @@ import type { ActivityOptions, ActivityRow } from '../activity';
 import { ChangesDialog } from '../components/ChangesDialog';
 import type { VersionDiff } from '../components/ChangesDialog';
 import { PLUGIN_ID } from '../pluginId';
+import { getTranslation } from '../utils/getTranslation';
 
 const PAGE_SIZE = 20;
 const SHOWN_VALUES = 3;
+
+/** With seconds: the log is read to put events in order. */
+const formatMoment = (iso: string, intl: IntlShape): string =>
+  intl.formatDate(new Date(iso), { dateStyle: 'medium', timeStyle: 'medium' });
 
 interface Query {
   actor?: string;
@@ -64,8 +70,9 @@ interface Query {
 }
 
 const Details = ({ details }: { details: ActivityRow['details'] }) => {
+  const { formatMessage } = useIntl();
   const [open, setOpen] = React.useState(false);
-  const lines = describeDetails(details);
+  const lines = describeDetails(details, formatMessage);
   const hidden = lines.reduce(
     (sum, { values }) => sum + Math.max(values.length - SHOWN_VALUES, 0),
     0
@@ -81,12 +88,26 @@ const Details = ({ details }: { details: ActivityRow['details'] }) => {
           textColor="neutral600"
           style={{ whiteSpace: 'normal', maxWidth: '48rem' }}
         >
-          {label}: {(open ? values : values.slice(0, SHOWN_VALUES)).join(', ')}
+          {formatMessage(
+            { id: getTranslation('activity.details.line'), defaultMessage: '{label}: {values}' },
+            { label, values: (open ? values : values.slice(0, SHOWN_VALUES)).join(', ') }
+          )}
         </Typography>
       ))}
       {hidden > 0 ? (
         <TextButton onClick={() => setOpen(!open)}>
-          {open ? 'Show less' : `Show ${hidden} more`}
+          {open
+            ? formatMessage({
+                id: getTranslation('activity.details.showLess'),
+                defaultMessage: 'Show less',
+              })
+            : formatMessage(
+                {
+                  id: getTranslation('activity.details.showMore'),
+                  defaultMessage: 'Show {count} more',
+                },
+                { count: hidden }
+              )}
         </TextButton>
       ) : null}
     </>
@@ -94,8 +115,13 @@ const Details = ({ details }: { details: ActivityRow['details'] }) => {
 };
 
 const Subject = ({ row }: { row: ActivityRow }) => {
+  const { formatMessage } = useIntl();
   const to = entryPath(row);
-  const name = row.label ?? (row.contentType ? 'Untitled' : null);
+  const name =
+    row.label ??
+    (row.contentType
+      ? formatMessage({ id: getTranslation('activity.untitled'), defaultMessage: 'Untitled' })
+      : null);
   const kind = [row.contentType?.name, row.locale].filter(Boolean).join(' · ');
 
   return (
@@ -125,6 +151,8 @@ const Subject = ({ row }: { row: ActivityRow }) => {
  */
 const ActivityPage = () => {
   const { get } = useFetchClient();
+  const intl = useIntl();
+  const { formatMessage } = intl;
   const { toggleNotification } = useNotification();
   const [{ query }, setQuery] = useQueryParams<Query>();
 
@@ -188,11 +216,24 @@ const ActivityPage = () => {
       if (data.data.truncated) {
         toggleNotification({
           type: 'warning',
-          message: `The file holds the newest ${data.data.count.toLocaleString()} events. Pick a shorter period to get the rest.`,
+          message: formatMessage(
+            {
+              id: getTranslation('activity.export.truncated'),
+              defaultMessage:
+                'The file holds the newest {count, plural, one {# event} other {# events}}. Pick a shorter period to get the rest.',
+            },
+            { count: data.data.count }
+          ),
         });
       }
     } catch {
-      toggleNotification({ type: 'danger', message: 'Could not export the activity log.' });
+      toggleNotification({
+        type: 'danger',
+        message: formatMessage({
+          id: getTranslation('activity.export.error'),
+          defaultMessage: 'Could not export the activity log.',
+        }),
+      });
     } finally {
       setExporting(false);
     }
@@ -211,10 +252,18 @@ const ActivityPage = () => {
 
   return (
     <Page.Main>
-      <Page.Title>Activity log</Page.Title>
+      <Page.Title>
+        {formatMessage({ id: getTranslation('activity.title'), defaultMessage: 'Activity log' })}
+      </Page.Title>
       <Layouts.Header
-        title="Activity log"
-        subtitle="Who did what, and when"
+        title={formatMessage({
+          id: getTranslation('activity.title'),
+          defaultMessage: 'Activity log',
+        })}
+        subtitle={formatMessage({
+          id: getTranslation('activity.subtitle'),
+          defaultMessage: 'Who did what, and when',
+        })}
         primaryAction={
           <Button
             variant="secondary"
@@ -223,46 +272,67 @@ const ActivityPage = () => {
             disabled={meta.total === 0}
             onClick={exportCsv}
           >
-            Export CSV
+            {formatMessage({ id: getTranslation('activity.export'), defaultMessage: 'Export CSV' })}
           </Button>
         }
       />
       <Layouts.Content>
         <Flex gap={4} paddingBottom={4} alignItems="flex-end" wrap="wrap">
           <Field.Root name="activity-actor" width="20rem">
-            <Field.Label>Who</Field.Label>
+            <Field.Label>
+              {formatMessage({ id: getTranslation('activity.filter.who'), defaultMessage: 'Who' })}
+            </Field.Label>
             <SingleSelect
-              placeholder="Anyone"
+              placeholder={formatMessage({
+                id: getTranslation('activity.filter.anyone'),
+                defaultMessage: 'Anyone',
+              })}
               value={actor ?? null}
               onClear={() => filterBy({ actor: undefined })}
               onChange={(value) => filterBy({ actor: String(value) })}
             >
               {options.actors.map((option) => (
                 <SingleSelectOption key={actorKey(option)} value={actorKey(option)}>
-                  {actorLabel(option)}
+                  {actorLabel(option, formatMessage)}
                 </SingleSelectOption>
               ))}
             </SingleSelect>
           </Field.Root>
           <Field.Root name="activity-action" width="20rem">
-            <Field.Label>Action</Field.Label>
+            <Field.Label>
+              {formatMessage({
+                id: getTranslation('activity.filter.action'),
+                defaultMessage: 'Action',
+              })}
+            </Field.Label>
             <SingleSelect
-              placeholder="Anything"
+              placeholder={formatMessage({
+                id: getTranslation('activity.filter.anything'),
+                defaultMessage: 'Anything',
+              })}
               value={action ?? null}
               onClear={() => filterBy({ action: undefined })}
               onChange={(value) => filterBy({ action: String(value) })}
             >
               {options.actions.map((option) => (
                 <SingleSelectOption key={option} value={option}>
-                  {actionLabel(option)}
+                  {actionLabel(option, formatMessage)}
                 </SingleSelectOption>
               ))}
             </SingleSelect>
           </Field.Root>
           <Field.Root name="activity-type" width="20rem">
-            <Field.Label>Content type</Field.Label>
+            <Field.Label>
+              {formatMessage({
+                id: getTranslation('activity.filter.contentType'),
+                defaultMessage: 'Content type',
+              })}
+            </Field.Label>
             <SingleSelect
-              placeholder="Any type"
+              placeholder={formatMessage({
+                id: getTranslation('activity.filter.anyType'),
+                defaultMessage: 'Any type',
+              })}
               value={contentType ?? null}
               onClear={() => filterBy({ contentType: undefined })}
               onChange={(value) => filterBy({ contentType: String(value) })}
@@ -275,7 +345,12 @@ const ActivityPage = () => {
             </SingleSelect>
           </Field.Root>
           <Field.Root name="activity-from">
-            <Field.Label>From</Field.Label>
+            <Field.Label>
+              {formatMessage({
+                id: getTranslation('activity.filter.from'),
+                defaultMessage: 'From',
+              })}
+            </Field.Label>
             <DatePicker
               value={from ? toPicker(from) : undefined}
               onClear={() => filterBy({ from: undefined })}
@@ -283,7 +358,12 @@ const ActivityPage = () => {
             />
           </Field.Root>
           <Field.Root name="activity-to">
-            <Field.Label>Until</Field.Label>
+            <Field.Label>
+              {formatMessage({
+                id: getTranslation('activity.filter.until'),
+                defaultMessage: 'Until',
+              })}
+            </Field.Label>
             <DatePicker
               value={to ? toPicker(to) : undefined}
               onClear={() => filterBy({ to: undefined })}
@@ -296,8 +376,14 @@ const ActivityPage = () => {
           <EmptyStateLayout
             content={
               isFiltered
-                ? 'Nothing matches these filters.'
-                : 'Nothing has happened since the log was switched on.'
+                ? formatMessage({
+                    id: getTranslation('activity.empty.filtered'),
+                    defaultMessage: 'Nothing matches these filters.',
+                  })
+                : formatMessage({
+                    id: getTranslation('activity.empty'),
+                    defaultMessage: 'Nothing has happened since the log was switched on.',
+                  })
             }
           />
         ) : (
@@ -305,13 +391,35 @@ const ActivityPage = () => {
             <Table colCount={5} rowCount={rows.length + 1}>
               <Thead>
                 <Tr>
-                  {['When', 'Who', 'Action', 'What'].map((name) => (
+                  {[
+                    formatMessage({
+                      id: getTranslation('activity.column.when'),
+                      defaultMessage: 'When',
+                    }),
+                    formatMessage({
+                      id: getTranslation('activity.column.who'),
+                      defaultMessage: 'Who',
+                    }),
+                    formatMessage({
+                      id: getTranslation('activity.column.action'),
+                      defaultMessage: 'Action',
+                    }),
+                    formatMessage({
+                      id: getTranslation('activity.column.what'),
+                      defaultMessage: 'What',
+                    }),
+                  ].map((name) => (
                     <Th key={name}>
                       <Typography variant="sigma">{name}</Typography>
                     </Th>
                   ))}
                   <Th>
-                    <VisuallyHidden>Changes</VisuallyHidden>
+                    <VisuallyHidden>
+                      {formatMessage({
+                        id: getTranslation('activity.column.changes'),
+                        defaultMessage: 'Changes',
+                      })}
+                    </VisuallyHidden>
                   </Th>
                 </Tr>
               </Thead>
@@ -320,14 +428,19 @@ const ActivityPage = () => {
                   <Tr key={row.id}>
                     <Td>
                       <Typography textColor="neutral800">
-                        {new Date(row.createdAt).toLocaleString()}
+                        {formatMoment(row.createdAt, intl)}
                       </Typography>
                     </Td>
                     <Td>
-                      <Typography textColor="neutral800">{actorLabel(row.actor)}</Typography>
+                      <Typography textColor="neutral800">
+                        {actorLabel(row.actor, formatMessage)}
+                      </Typography>
                       {row.source === 'mcp' ? (
                         <Typography variant="pi" textColor="neutral600" tag="p">
-                          through an AI client
+                          {formatMessage({
+                            id: getTranslation('activity.viaMcp'),
+                            defaultMessage: 'through an AI client',
+                          })}
                         </Typography>
                       ) : null}
                     </Td>
@@ -336,7 +449,7 @@ const ActivityPage = () => {
                         backgroundColor={isAlarming(row.action) ? 'danger100' : 'neutral150'}
                         textColor={isAlarming(row.action) ? 'danger700' : 'neutral700'}
                       >
-                        {actionLabel(row.action)}
+                        {actionLabel(row.action, formatMessage)}
                       </Badge>
                     </Td>
                     <Td>
@@ -344,7 +457,12 @@ const ActivityPage = () => {
                     </Td>
                     <Td>
                       {row.versionId ? (
-                        <TextButton onClick={() => showChanges(row)}>What changed</TextButton>
+                        <TextButton onClick={() => showChanges(row)}>
+                          {formatMessage({
+                            id: getTranslation('changes.open'),
+                            defaultMessage: 'What changed',
+                          })}
+                        </TextButton>
                       ) : null}
                     </Td>
                   </Tr>
@@ -369,8 +487,22 @@ const ActivityPage = () => {
         <ChangesDialog
           diff={changes.diff}
           loading={changes.loading}
-          subject={`${changes.row.label ?? 'Untitled'} · ${new Date(changes.row.createdAt).toLocaleString()}`}
-          failure="Your role may not open this entry, so its changes are not shown."
+          subject={formatMessage(
+            { id: getTranslation('activity.changes.subject'), defaultMessage: '{label} · {when}' },
+            {
+              label:
+                changes.row.label ??
+                formatMessage({
+                  id: getTranslation('activity.untitled'),
+                  defaultMessage: 'Untitled',
+                }),
+              when: formatMoment(changes.row.createdAt, intl),
+            }
+          )}
+          failure={formatMessage({
+            id: getTranslation('activity.changes.failure'),
+            defaultMessage: 'Your role may not open this entry, so its changes are not shown.',
+          })}
           onClose={() => setChanges(null)}
         />
       ) : null}

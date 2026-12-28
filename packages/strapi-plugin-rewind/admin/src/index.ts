@@ -1,5 +1,6 @@
 import { HistoryPanel } from './components/HistoryPanel';
 import { PLUGIN_ID } from './pluginId';
+import { getTranslation, prefixTranslations } from './utils/getTranslation';
 
 export default {
   register(app: any) {
@@ -13,13 +14,13 @@ export default {
     app.createSettingSection(
       {
         id: PLUGIN_ID,
-        intlLabel: { id: `${PLUGIN_ID}.settings.section`, defaultMessage: 'Rewind' },
+        intlLabel: { id: getTranslation('settings.section'), defaultMessage: 'Rewind' },
       },
       [
         {
           id: `${PLUGIN_ID}-activity`,
           to: `/settings/${PLUGIN_ID}/activity`,
-          intlLabel: { id: `${PLUGIN_ID}.settings.activity`, defaultMessage: 'Activity log' },
+          intlLabel: { id: getTranslation('settings.activity'), defaultMessage: 'Activity log' },
           Component: async () => {
             const { ProtectedActivityPage } = await import('./pages/ActivityPage');
             return { default: ProtectedActivityPage };
@@ -44,7 +45,7 @@ export default {
       locales.map(async (locale) => {
         try {
           const { default: data } = await import(`./translations/${locale}.json`);
-          return { data, locale };
+          return { data: prefixTranslations(data), locale };
         } catch {
           return { data: {}, locale };
         }
