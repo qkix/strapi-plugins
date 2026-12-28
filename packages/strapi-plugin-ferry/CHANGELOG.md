@@ -1,3 +1,13 @@
+## 0.4.0 (2026-12-28)
+
+### 🚀 Features
+
+- **strapi-plugin-ferry:** translate the admin interface ([#241](https://github.com/qkix/strapi-plugins/pull/241))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.3.0 (2026-12-13)
 
 ### 🚀 Features

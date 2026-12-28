@@ -1,3 +1,13 @@
+## 0.7.0 (2026-12-28)
+
+### 🚀 Features
+
+- **strapi-plugin-rewind:** translate the admin interface ([#242](https://github.com/qkix/strapi-plugins/pull/242))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.6.0 (2026-12-13)
 
 ### 🚀 Features

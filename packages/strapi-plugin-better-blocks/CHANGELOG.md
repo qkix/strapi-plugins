@@ -1,3 +1,13 @@
+## 0.27.2 (2026-12-28)
+
+### 🩹 Fixes
+
+- **strapi-plugin-better-blocks:** keep links in step with their text ([#240](https://github.com/qkix/strapi-plugins/pull/240))
+
+### ❤️ Thank You
+
+- kkukielka
+
 ## 0.27.1 (2026-12-17)
 
 ### 🩹 Fixes
